@@ -18,82 +18,112 @@ import sdf_lib as S
 from prim_mesh import mesh_of, mirrored
 
 H = 1.71
-HEAD_C = 1.315
-HEAD_R = (0.440, 0.255, 0.395)          # กว้าง 0.88 (0.51H) — ไม่ขยาย / สูง 0.51 m (~0.30H ตามภาพ)
-SKULL_TOP = HEAD_C + HEAD_R[1]          # 1.570
+HEAD_C = 1.330
+HEAD_R = (0.460, 0.285, 0.400)          # กว้าง 0.92 (0.538H) สูง 0.57 — ขยายตาม OVERLAY "enlarge head"
+SKULL_TOP = HEAD_C + HEAD_R[1]          # 1.645
 
 P = []
 
 
-def add(name, d, k, src, region=None):
+def add(name, d, k, src, region=None, op=None):
     d = dict(name=name, **d)
     d["k"] = k
+    if op:
+        d["op"] = op
     if region:
         d["region"] = region
     P.append((name, d, k, src))
 
 
-# ============================================================ หัวและคอ
-add("skull", dict(type="ellipsoid", c=[0.0, HEAD_C, -0.020], r=list(HEAD_R)), 0.07,
-    "ภาพ: หัวกว้าง 0.515H, สูง 0.298H", "head")
-add("snout", dict(type="taper", a=[0.0, 1.205, 0.020], b=[0.0, 1.175, 0.480],
-                  r1=0.215, r2=0.140), 0.06, "ภาพ: ปากยื่นเป็นลิ่ม ปลายจมูก z≈0.47", "head")
-add("gular", dict(type="ellipsoid", c=[0.0, 1.025, 0.150], r=[0.265, 0.115, 0.170]), 0.09,
-    "คาง/ใต้คางนุ่ม", "head")
-add("cheek_L", dict(type="ellipsoid", c=[0.375, 1.235, 0.215], r=[0.105, 0.095, 0.085]), 0.06,
-    "แก้มชมพูนูน", "head")
-add("neck", dict(type="taper", a=[0.0, 0.950, -0.020], b=[0.0, 1.100, -0.040],
-                 r1=0.215, r2=0.230), 0.13, "เชื่อมหัว-อก (สั้น)", "head")
+# ============================================================ หัว (FACE SCULPT GUIDE)
+add("skull", dict(type="ellipsoid", c=[0.0, HEAD_C, -0.020], r=list(HEAD_R)), 0.08,
+    "กะโหลก 42x30 ยูนิต (กว้าง 0.92 m)", "head")
+add("brow_L", dict(type="ellipsoid", c=[0.190, 1.455, 0.300], r=[0.125, 0.050, 0.080]), 0.04,
+    "คิ้วนูนเหนือเบ้าตา (BROW RIDGE)", "head")
+add("socket_L", dict(type="ellipsoid", c=[0.185, 1.398, 0.425], r=[0.128, 0.120, 0.128]), 0.045,
+    "เบ้าตาเว้า (EYE SOCKET) — เจาะลึก", "head", op="sub")
+add("muzzle", dict(type="ellipsoid", c=[0.0, 1.170, 0.300], r=[0.215, 0.120, 0.170]), 0.06,
+    "ปากกว้าง-แบน-สั้น (MUZZLE)", "head")
+add("nose_bridge", dict(type="ellipsoid", c=[0.0, 1.255, 0.300], r=[0.090, 0.070, 0.115]), 0.05,
+    "สันจมูก", "head")
+add("nostril_L", dict(type="ellipsoid", c=[0.062, 1.212, 0.430], r=[0.032, 0.026, 0.026]), 0.02,
+    "ปุ่มจมูก 2 ข้าง (NOSTRIL)", "head")
+add("mouth_cut", dict(type="ellipsoid", c=[0.0, 1.118, 0.335], r=[0.185, 0.052, 0.150]), 0.025,
+    "เจาะปากยิ้มกว้าง (MOUTH CAVITY)", "head", op="sub")
+add("chin", dict(type="ellipsoid", c=[0.0, 1.075, 0.230], r=[0.180, 0.075, 0.120]), 0.06,
+    "คางกลม", "head")
+add("cheek_L", dict(type="ellipsoid", c=[0.360, 1.290, 0.230], r=[0.120, 0.100, 0.090]), 0.05,
+    "แก้ม (ยกขึ้น-ไปข้างหน้า)", "head")
+add("gular", dict(type="ellipsoid", c=[0.0, 1.030, 0.140], r=[0.230, 0.090, 0.150]), 0.07,
+    "คอ/ใต้คางนุ่ม (THROAT)", "head")
+add("neck", dict(type="taper", a=[0.0, 0.960, -0.020], b=[0.0, 1.080, -0.030],
+                 r1=0.215, r2=0.225), 0.045,
+    "คอแคบ → เกิดร่องคอ (NECK CUT) แยกหัวออกจากอก", "head")
 
 # ============================================================ ลำตัว 2 ก้อน (เล็กบน / ใหญ่ล่าง)
-add("chest", dict(type="ellipsoid", c=[0.0, 0.885, 0.020], r=[0.300, 0.195, 0.255]), 0.14,
-    "ก้อนบน (เล็ก) — พื้นที่ให้ต้นแขนอวบเกาะ", "torso")
-add("belly", dict(type="ellipsoid", c=[0.0, 0.500, 0.020], r=[0.365, 0.280, 0.315]), 0.10,
-    "ก้อนล่าง (ใหญ่) — พุงกลม", "torso")
+add("chest", dict(type="ellipsoid", c=[0.0, 0.880, 0.010], r=[0.300, 0.190, 0.250]), 0.06,
+    "ก้อนบน (เล็ก) — พื้นที่ให้ต้นแขนเกาะ", "torso")
+add("belly", dict(type="ellipsoid", c=[0.0, 0.520, 0.045], r=[0.370, 0.270, 0.320]), 0.09,
+    "ก้อนล่าง (ใหญ่) — พุงกลมยื่นหน้า", "torso")
 
-# ============================================================ แขน (+X) อวบ-สั้น ยื่นมาประกบกันได้
-add("deltoid_L", dict(type="ellipsoid", c=[0.300, 0.880, 0.030], r=[0.118, 0.118, 0.118]), 0.035,
-    "ไหล่กลม (เกาะก้อนบน)", "arm")
-add("arm_L", dict(type="taper", a=[0.300, 0.880, 0.030], b=[0.345, 0.770, 0.105],
-                  r1=0.118, r2=0.105), 0.035, "ต้นแขนอวบ สั้น (ยาว 0.15 m)", "arm")
-add("forearm_L", dict(type="taper", a=[0.340, 0.775, 0.105], b=[0.215, 0.745, 0.255],
-                      r1=0.105, r2=0.090), 0.03, "ท่อนแขนสั้น (ยาว 0.20 m) โค้งเข้าหากลางตัว", "arm")
-add("hand_L", dict(type="ellipsoid", c=[0.105, 0.740, 0.300], r=[0.085, 0.075, 0.080]), 0.025,
-    "มือ — สองข้างห่างกัน 0.04 m ที่ผิว ⇒ ประกบเป็นท่าสวัสดีได้ (นิ้วขั้น Prompt 5)", "arm")
+# ============================================================ แขน (กางออก-ลง 22 ยูนิต)
+add("deltoid_L", dict(type="ellipsoid", c=[0.272, 0.890, 0.020], r=[0.112, 0.112, 0.112]), 0.035,
+    "ไหล่กลม (uppertorso)", "arm")
+add("arm_L", dict(type="taper", a=[0.272, 0.890, 0.020], b=[0.395, 0.765, 0.040],
+                  r1=0.105, r2=0.095), 0.03, "ต้นแขน (กางออก ~27°)", "arm")
+add("forearm_L", dict(type="taper", a=[0.395, 0.765, 0.040], b=[0.450, 0.625, 0.075],
+                      r1=0.095, r2=0.080), 0.03, "ปลายแขน", "arm")
+add("hand_L", dict(type="ellipsoid", c=[0.462, 0.575, 0.085], r=[0.085, 0.080, 0.080]), 0.02,
+    "มือ (นิ้วขั้น Prompt 5)", "arm")
 
-# ============================================================ ขา (+X) ต้นขาใหญ่ / ท่อนสั้นลงครึ่ง
-add("thigh_L", dict(type="taper", a=[0.160, 0.290, 0.010], b=[0.170, 0.175, 0.015],
-                    r1=0.140, r2=0.120), 0.07, "ต้นขาใหญ่ ยาว 0.12 m (ครึ่งของเดิม)", "leg")
-add("shin_L", dict(type="taper", a=[0.170, 0.175, 0.015], b=[0.175, 0.080, 0.030],
-                   r1=0.120, r2=0.100), 0.05, "แข้ง ยาว 0.10 m (ครึ่งของเดิม)", "leg")
-add("foot_L", dict(type="ellipsoid", c=[0.175, 0.045, 0.060], r=[0.100, 0.045, 0.150]), 0.04,
-    "เท้าแบนติดพื้น (นิ้วจะเพิ่มขั้น Prompt 6)", "leg")
+# ============================================================ ขา (ยืนกว้าง เท้าใหญ่)
+add("thigh_L", dict(type="taper", a=[0.190, 0.300, 0.010], b=[0.200, 0.180, 0.015],
+                    r1=0.145, r2=0.125), 0.06, "ต้นขาใหญ่ สั้น", "leg")
+add("shin_L", dict(type="taper", a=[0.200, 0.180, 0.015], b=[0.205, 0.080, 0.030],
+                   r1=0.125, r2=0.105), 0.045, "แข้งสั้น", "leg")
+add("foot_L", dict(type="ellipsoid", c=[0.205, 0.055, 0.080], r=[0.110, 0.055, 0.165]), 0.04,
+    "เท้าใหญ่ ยื่นหน้า (นิ้วขั้น Prompt 6)", "leg")
 
-# ============================================================ หาง: ตรงตามแกน −Z (เตรียมใส่กระดูก)
-# เหตุผล: ต้อง rig ด้วย bone chain ถึงปลายหาง (ขยับซ้าย-ขวา/ขึ้น-ลง/ม้วน)
-#         หางที่ม้วนค้างไว้ใน mesh จะ skin ยากและบิดเพี้ยน → ทำตรงไว้ก่อน แล้วให้กระดูกม้วนเอา
-TAIL_Y = 0.420                 # แกนหางอยู่ระดับก้น
-TAIL_Z0 = -0.285               # โคน (ติดหลังลำตัว)
-TAIL_LEN = 0.900               # 55 ยูนิต × 0.0171 ≈ 0.94 → ใช้ 0.90 ให้เข้าช่วง ±10%
-TUBE_R0, TUBE_R1 = 0.108, 0.030
+# ============================================================ หาง: C-curl (ตามภาพ OVERLAY)
+# ตรงจากก้นไปด้านหลัง แล้วม้วนขึ้นเป็นเกลียว (spiral) — กระดูกจะวางตามเส้นโค้งนี้
+TAIL_Y = 0.420
+TAIL_Z_BASE = -0.420          # ปลายช่วงตรง (เริ่มม้วน)
+TAIL_Z_ROOT = -0.240
+SPIRAL_C = np.array([0.0, TAIL_Y + 0.220, TAIL_Z_BASE])   # จุดศูนย์กลางเกลียว
+SPIRAL_R0, SPIRAL_R1 = 0.220, 0.035
+PHI_MAX = 5.8                 # rad (~332°)
+TUBE_R0, TUBE_R1 = 0.100, 0.025
 
 
-def tail_point(t):
-    """t=0 โคน → 1 ปลาย (เส้นตรงขนาน −Z)"""
-    return np.array([0.0, TAIL_Y, TAIL_Z0 - TAIL_LEN * t])
+def spiral_point(phi):
+    t = phi / PHI_MAX
+    R = SPIRAL_R0 + (SPIRAL_R1 - SPIRAL_R0) * t
+    c, s_ = math.cos(phi), math.sin(phi)
+    out = np.array([0.0, -c, -s_])            # ด้านนอกของเกลียว
+    return SPIRAL_C + R * out, out, R
 
 
 N_TAIL = 9
-nodes, radii = [], []
+nodes, radii, outs = [], [], []
+# 8 ท่อน: ช่วงตรง 1 ท่อน + เกลียว 7 ท่อน
 for i in range(N_TAIL):
     t = i / (N_TAIL - 1)
-    nodes.append(tail_point(t))
+    if i == 0:
+        p = np.array([0.0, TAIL_Y, TAIL_Z_BASE])
+        out = np.array([0.0, 1.0, 0.0])
+    else:
+        phi = PHI_MAX * (i - 1) / (N_TAIL - 2) if N_TAIL > 2 else 0.0
+        p, out, _R = spiral_point(phi)
+        p = np.array([0.0, float(p[1]), float(p[2])])
+    nodes.append(p)
+    outs.append(np.asarray(out, float))
     radii.append(TUBE_R0 + (TUBE_R1 - TUBE_R0) * t)
 nodes = np.array(nodes)
 radii = np.array(radii)
-print("หาง (ตรง −Z): เริ่ม", np.round(nodes[0], 3), "→ ปลาย", np.round(nodes[-1], 3))
+outs = np.array(outs)
+print("หาง C-curl: เริ่ม", np.round(nodes[0], 3), "→ ปลาย", np.round(nodes[-1], 3))
 
-add("tail_root", dict(type="taper", a=[0.0, TAIL_Y, -0.230], b=np.round(nodes[0], 4).tolist(),
+add("tail_root", dict(type="taper", a=[0.0, TAIL_Y, TAIL_Z_ROOT], b=np.round(nodes[0], 4).tolist(),
                       r1=0.115, r2=round(float(radii[0]), 4)), 0.09,
     "โคนหาง: กลางหลัง X=0 ระดบก้น → ต่อหางตรง", "tail")
 for i in range(8):
@@ -101,7 +131,7 @@ for i in range(8):
                                 b=np.round(nodes[i + 1], 4).tolist(),
                                 r1=round(float(radii[i]), 4), r2=round(float(radii[i + 1]), 4)),
         0.05 if i < 6 else 0.03,
-        f"หางตรงท่อน {i+1}/8 (t={i/8:.2f}–{(i+1)/8:.2f}) — bone chain เกาะได้",
+        f"หาง C-curl ท่อน {i+1}/8 (t={i/8:.2f}–{(i+1)/8:.2f})",
         "tail")
 
 # ============================================================ สันต่อเนื่อง (หัว→ท้ายทอย→หลัง→โคนหาง→ปลายหาง)
@@ -121,11 +151,22 @@ print("สันช่วงตัว:", len(CREST_BODY), "จุด, ตัว�
 
 # 2) ช่วงหาง: ผิวด้านนอกของเกลียว (radial outward) ตลอดความยาวถึงปลาย
 CREST_TAIL = []
+_TAIL_END_STRAIGHT = 1.0 / (N_TAIL - 1)     # สัดส่วนช่วงตรงบนหาง
 for i in range(41):
-    t = 0.06 + (0.97 - 0.06) * i / 40
-    p = tail_point(t)
+    t = 0.02 + 0.97 * i / 40
+    if t <= _TAIL_END_STRAIGHT:
+        u = t / _TAIL_END_STRAIGHT
+        p = np.array([0.0, TAIL_Y, TAIL_Z_ROOT + (TAIL_Z_BASE - TAIL_Z_ROOT) * u])
+        out = np.array([0.0, 1.0, 0.0])
+    else:
+        phi = PHI_MAX * (t - _TAIL_END_STRAIGHT) / (1.0 - _TAIL_END_STRAIGHT)
+        p, out, _R = spiral_point(phi)
+        p = np.array([0.0, float(p[1]), float(p[2])])
     Rtube = TUBE_R0 + (TUBE_R1 - TUBE_R0) * t
-    CREST_TAIL.append([0.0, float(p[1] + Rtube * 0.92), float(p[2])])
+    w = min(1.0, t / 0.22)                  # 0 = ชี้ขึ้น (ต่อจากสันหลัง), 1 = ชี้ด้านนอกเกลียว
+    nv = (1 - w) * np.array([0.0, 1.0, 0.0]) + w * np.asarray(out, float)
+    nv = nv / max(float(np.linalg.norm(nv)), 1e-9)
+    CREST_TAIL.append((p + nv * (Rtube * 0.92)).tolist())
 
 CREST = np.array(CREST_BODY + CREST_TAIL, float)
 # resample ตามความยาว → แบ่งเป็นท่อน ๆ ละ ~0.16 m

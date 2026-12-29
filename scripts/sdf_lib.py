@@ -29,6 +29,20 @@ def smin(a, b, k):
     return b * (1 - h) + a * h - float(k) * h * (1 - h)
 
 
+def smax(a, b, k):
+    """smooth max (ใช้ทำ smooth subtraction)"""
+    k = float(k)
+    if k <= 0:
+        return np.maximum(a, b)
+    h = np.clip(0.5 - 0.5 * (b - a) / k, 0.0, 1.0)
+    return b * (1 - h) + a * h + k * h * (1 - h)
+
+
+def ssub(a, b, k):
+    """smooth subtraction: ลบ b ออกจาก a"""
+    return smax(a, -b, k)
+
+
 def sdf_part(P, m):
     if m["type"] == "ellipsoid":
         return sd_ellipsoid(P, m["c"], m["r"])
@@ -40,7 +54,10 @@ def sdf_all(P, parts, k_default=0.06, use_k=True):
     ds = np.full(P.shape[:-1], 1e3, F)
     for m in parts:
         d = sdf_part(P, m).astype(F)
-        ds = smin(ds, d, m.get("k", k_default)) if use_k else np.minimum(ds, d)
+        if m.get("op") == "sub":
+            ds = ssub(ds, d, m.get("k", k_default)) if use_k else np.maximum(ds, -d)
+        else:
+            ds = smin(ds, d, m.get("k", k_default)) if use_k else np.minimum(ds, d)
     return ds
 
 
