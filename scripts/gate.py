@@ -6,6 +6,8 @@
 import json
 import os
 import sys
+sys.path.insert(0, "scripts")
+import metrics as MX
 
 M = "work/metrics.json"
 S = "work/state.json"
@@ -53,7 +55,7 @@ def check(val, op):
 
 
 def main():
-    metrics = json.load(open(M)) if os.path.exists(M) else {}
+    raw = MX.read()          # {key: (value, source)}
     state = json.load(open(S)) if os.path.exists(S) else {"phase": 0}
     blocked_at = None
     print(f"{'ด่าน':14s} {'ตัวชี้วัด':26s} {'ค่า':>10s} {'เกณฑ์':>14s}  ผล")
@@ -61,12 +63,16 @@ def main():
     for gi, (gname, reqs) in enumerate(GATES):
         gate_ok = True
         for k, op in reqs.items():
-            v = metrics.get(k)
+            v, src = raw.get(k, (None, None))
             r = check(v, op)
+            if v is not None and (src is None or str(src).startswith("ไม่มีที่มา")):
+                r = False
             tag = "— ยังไม่มีข้อมูล" if r is None else ("PASS" if r else "FAIL")
             if r is not True:
                 gate_ok = False
             shown = "—" if v is None else (f"{v:g}" if isinstance(v, float) else str(v))
+            if v is not None and (src is None or str(src).startswith("ไม่มีที่มา")):
+                shown += " (ไม่มีที่มา)"
             rule = f"{op[0]} {op[1]}" if op[0] != "is" else f"= {op[1]}"
             print(f"{gname:14s} {k:26s} {shown:>10s} {rule:>14s}  {tag}")
         if not gate_ok and blocked_at is None:
