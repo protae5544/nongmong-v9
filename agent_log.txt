@@ -214,3 +214,24 @@
   40.2 s, RSS 256 MB
 [ยังด้อย] เบ้าตายังเป็นร่องเข้ม (ต้องใส่ลูกตาจาก V9), ปลายหาง/หนามยังเป็นก้อน ๆ,
   แขนยังดูเป็นแท่งเรียบ, ยังไม่มีสี/ลาย
+
+================================================================================
+[รอบ 8] ผู้ใช้: ทำถึง P8 ให้ครบ + watchdog 3 นาทีแจ้งเตือน GitHub + push
+[watchdog] tools/watchdog.py รันเป็น background (poll 15s, stall 180s)
+  ถ้า work/.heartbeat เก่าเกิน 3 นาที → gh issue create "[ALERT] agent stalled N min" แล้วจบ
+  ทุกขั้นของ pipeline touch heartbeat
+[push] branch นี้ผูกกับ session → push ตรงเข้า master ไม่ได้; push ขึ้น origin แล้วเปิด PR #1
+  https://github.com/protae5544/nongmong-v9/pull/1
+[P4] นิ้วมือ 4 / นิ้วเท้า 3 (taper r0.021 / 0.033) → RES 224 → BODY_SDF_v07 (V=113k F=227k, 73s)
+[P3] ตา: ดึง Mesh0_6 จาก V9 (2 shells, 674 v/ข้าง) + UV ม่านตา → สเกล 0.235 m วางที่ (±0.185,1.398,0.318)
+[P5] สี/ลาย: แบ่งโซนต่อ vertex (part ใกล้สุด) → เขียว(84312) ครีม(ท้อง+ปาก) ชมพู(แก้ม) ส้ม(หนาม)
+     UV tiling 1 tile = 0.16 m ยิงลง atlas 2560² ของ V9 (work/v9_texture.png)
+[P6] เสื้อผ้า V9 (Mesh0_3 1944 shells) refit ด้วยการสเกล → ใส่ไม่พอดี (ตัวใหม่พุงใหญ่กว่า)
+     → ปิดไว้ (CLOTH=0) เพื่อไม่ให้ทรงเพี้ยน；ต้องทำเสื้อผ้าใหม่แบบ procedural รอบหน้า
+[P7] รวม GLB: work/NONGMONG_v10_assembled.glb (6.8 MB) V=115,385 F=230,622 + atlas
+[P8] scripts/export_rig.py — เขียน glTF 2.0 เอง (ไม่มี Blender): 32 กระดูก, หาง 10 ข้อถึงปลาย,
+     JOINTS_0(u16)/WEIGHTS_0(f32, 2 กระดูกใกล้สุด น้ำหนัก 1/d⁴), inverseBindMatrices,
+     ตรวจ accessor ครบ (0 ตัวขนาดไม่พอ) → work/NONGMONG_v10_rigged.glb (11.0 MB)
+[ตรวจร่างสุดท้าย] สูง 1.731 m (+1.2%) ✓ เท้า Y 0.0000 ✓ สมมาตร X 0.00 mm ✓
+[ยังเหลือ] 1) เสื้อผ้า/longyi ใหม่ให้เข้าร่าง (P6) 2) ปาก/จมูกให้ชัด 3) ขอบครีมที่ท้องหยักเป็นขั้นบันได
+   4) ยังไม่ได้ทดสอบ GLB ใน viewer จริง (มีแค่ตรวจโครงสร้าง)

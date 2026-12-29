@@ -84,6 +84,26 @@ add("shin_L", dict(type="taper", a=[0.200, 0.180, 0.015], b=[0.205, 0.080, 0.030
 add("foot_L", dict(type="ellipsoid", c=[0.205, 0.055, 0.080], r=[0.110, 0.055, 0.165]), 0.04,
     "เท้าใหญ่ ยื่นหน้า (นิ้วขั้น Prompt 6)", "leg")
 
+
+# ============================================================ นิ้วมือ 4 / นิ้วเท้า 3 (Prompt 4)
+_d_hand = np.array([0.15, -0.95, 0.28]); _d_hand /= np.linalg.norm(_d_hand)
+_p_hand = np.array([0.95, 0.15, 0.0]); _p_hand /= np.linalg.norm(_p_hand)
+_c_hand = np.array([0.462, 0.575, 0.085])
+for k in range(4):
+    off = (-1.5 + k) * 0.030
+    a = _c_hand + _p_hand * off + _d_hand * 0.045
+    b = a + _d_hand * 0.075 + _p_hand * off * 0.25
+    add(f"finger{k+1}_L", dict(type="taper", a=np.round(a, 4).tolist(), b=np.round(b, 4).tolist(),
+                              r1=0.021, r2=0.017), 0.012,
+        f"นิ้วมือ {k+1}/4", "arm")
+for k in range(3):
+    off = (-1 + k) * 0.055
+    a = np.array([0.205 + off, 0.045, 0.150])
+    b = np.array([0.205 + off * 1.25, 0.038, 0.235])
+    add(f"toe{k+1}_L", dict(type="taper", a=np.round(a, 4).tolist(), b=np.round(b, 4).tolist(),
+                           r1=0.033, r2=0.026), 0.014,
+        f"นิ้วเท้า {k+1}/3", "leg")
+
 # ============================================================ หาง: C-curl (ตามภาพ OVERLAY)
 # ตรงจากก้นไปด้านหลัง แล้วม้วนขึ้นเป็นเกลียว (spiral) — กระดูกจะวางตามเส้นโค้งนี้
 TAIL_Y = 0.420
