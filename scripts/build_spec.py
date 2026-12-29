@@ -45,6 +45,55 @@ COLOR_ROWS = [
 ]
 
 
+
+
+def md_to_html(md_path):
+    """แปลง DATA_REQUEST.md (หัวข้อ + ตาราง) เป็น HTML — ใส่ทั้ง 135 ค่า ไม่ตัด"""
+    import re
+    out, rows, in_tbl = [], [], False
+
+    def flush():
+        nonlocal rows, in_tbl
+        if in_tbl and rows:
+            head = rows[0]
+            sep = len(rows) > 1 and all(set(c) <= set("-: ") or c == "" for c in rows[1])
+            body = rows[2:] if sep else rows[1:]
+            h = "".join(f"<th>{c}</th>" for c in head)
+            b = "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in body)
+            out.append(f"<table class='t2'><tr>{h}</tr>{b}</table>")
+        rows, in_tbl = [], False
+
+    for ln in open(md_path, encoding="utf-8"):
+        ln = ln.rstrip()
+        if ln.startswith("|"):
+            cells = [c.strip() for c in ln.strip().strip("|").split("|")]
+            rows.append(cells)
+            in_tbl = True
+            continue
+        flush()
+        if not ln.strip():
+            continue
+        if ln.startswith("#### "):
+            out.append(f"<h5>{ln[5:]}</h5>")
+        elif ln.startswith("### "):
+            out.append(f"<h4>{ln[4:]}</h4>")
+        elif ln.startswith("## "):
+            out.append(f"<h3 class='sec'>{ln[3:]}</h3>")
+        elif ln.startswith("# "):
+            continue
+        elif ln.startswith("```"):
+            continue
+        elif ln.startswith("> "):
+            out.append(f"<p class='note'>{ln[2:]}</p>")
+        else:
+            out.append(f"<p>{ln}</p>")
+    flush()
+    html = "\n".join(out)
+    html = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", html)
+    html = re.sub(r"`(.+?)`", r"<code>\1</code>", html)
+    return html
+
+
 def build():
     front = b64("renders/ref_front_labeled.png")
     side = b64("renders/ref_side_labeled.png")
@@ -80,6 +129,7 @@ def build():
         f"<tr><td class='n'>{a}</td><td><span class='sw' style='background:{h}'></span></td>"
         f"<td><code>{h}</code></td><td>{n}</td><td>{w}</td></tr>" for a, h, n, w in COLOR_ROWS)
 
+    appendix = md_to_html("work/DATA_REQUEST.md")
     html = f"""<!DOCTYPE html><html lang="th"><head><meta charset="utf-8">
 <title>NongMong V10 — SPEC รวมในไฟล์เดียว</title>
 <style>
@@ -97,6 +147,7 @@ img{{max-width:100%;border-radius:8px;border:1px solid #dde2e8;background:#fff}}
 .sw{{display:inline-block;width:26px;height:16px;border-radius:3px;border:1px solid #999;vertical-align:middle}}
 code{{background:#eef2f5;padding:1px 5px;border-radius:4px;font-size:13px}}
 .small{{font-size:13px;color:#5b6570}}
+.t2 th,.t2 td{{font-size:13px;padding:4px 7px}} h3.sec{{margin-top:26px}} h4{{font-size:15px;margin:16px 0 6px;color:#c2185b}} h5{{font-size:14px;margin:12px 0 4px}} p.note{{background:#eef2f5;padding:8px 10px;border-radius:6px;font-size:13px}}
 </style></head><body><div class="wrap">
 
 <h1>NongMong V10 — SPEC รวมในไฟล์เดียว</h1>
@@ -207,6 +258,13 @@ code{{background:#eef2f5;padding:1px 5px;border-radius:4px;font-size:13px}}
 <tr><td>G6 verify</td><td>พี่เปิดใน Blender/Unity แล้วยืนยัน</td><td>⏳ (ผมทำแทนไม่ได้)</td></tr>
 </table>
 <p class="small">คำสั่ง: <code>.venv/bin/python scripts/gate.py</code> · ถ้าไม่ผ่านจะ exit 1 · ตัวเลขที่ไม่มีที่มา (source) จะถูกปฏิเสธ</p>
+
+
+<h2>11. ภาคผนวก — ค่าทั้งหมด 135 รายการ (12 หมวด) ไม่ตัดทอน</h2>
+<div class="card"><p class="small">นี่คือใบวัดเต็มที่ผมทำไว้ — เก็บไว้ในไฟล์เดียวกันทั้งหมด
+หมวด <b>S0</b> ถือเป็น <b>ค่าที่ล็อกแล้ว</b> (GLB / Y-up / 32 กระดูก / 2048²) ไม่ใช่คำถาม
+ค่าที่ผมวัดจากภาพได้แล้วอยู่ใน §5 — ที่เหลือในใบนี้คือค่าที่ต้องใช้ตา/มือวัดเพิ่ม</p></div>
+{appendix}
 
 </div></body></html>"""
     open("work/SPEC_v10.html", "w").write(html)
