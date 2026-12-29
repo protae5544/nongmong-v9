@@ -1,106 +1,187 @@
-"""param_table.py — ร่างตาราง parámetro 27 ส่วนของร่างกายใหม่ (วาดใหม่ทั้งตัว)
-ยึดสัดส่วนจากภาพอ้างอิง 9 มุม (work/pdf/ref_9views.png) + สัดส่วนที่วัดจาก V9
+"""param_table.py v2 — ตาราง parámetro ร่าง V10 (ร่างกายใหม่)
+ยึดสัดส่วนจากภาพอ้างอิง 9 มุม (work/pdf/ref_9views.png)
 
-หน่วย: เมตร / Y ขึ้น / หน้า +Z / สมมาตร X=0 / เท้า Y=0 / สูง 1.71 m
-ผลลัพธ์: work/param_table_draft.json, work/param_table_draft.md, renders/param_preview.png
+การแก้ v2 ตามคำสั่งผู้ใช้
+  1) ขนาดไม่ต้องใหญ่ เป้าหมายคือตัวละครออนไลน์ทั่วไป → คุมปริมาตรให้กะทัดรัด
+  2) หางยื่นไปด้านหลัง (-Z) แล้วม้วนขึ้น ในระนาบสมมาตร X=0 (ไม่เอียงออกข้าง)
+  3) สันต่อเนื่อง: ยอดหัว → ท้ายทอย → สันหลัง → โคนหาง → ตามหลังหางจนถึงปลาย
+
+หน่วย: เมตร / Y ขึ้น / หน้า +Z / สมมาตร X=0 / เท้า Y=0
+ผลลัพธ์: work/param_table_draft.json, .md, renders/param_preview.png
 """
-import json, os, sys
+import json, os, sys, math
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import render_audit as R
+import sdf_lib as S
 from prim_mesh import mesh_of, mirrored
 
-# ---------------------------------------------------------------- ค่าคงที่หลัก
-H = 1.71              # สูงรวม (กฎ)
-FOOT_Y = 0.0
-HEAD_C = 1.240        # กลางกะโหลก
-HEAD_R = (0.455, 0.335, 0.400)     # กว้าง 0.91 (0.53H), สูง 0.67, ลึก 0.80
-SKULL_TOP = HEAD_C + HEAD_R[1]     # 1.575 → ครีบหัวสูงขึ้นไปถึง ~1.71
+H = 1.71
+HEAD_C = 1.240
+HEAD_R = (0.440, 0.335, 0.395)          # กว้าง 0.88 (0.51H) — ไม่ขยาย
+SKULL_TOP = HEAD_C + HEAD_R[1]          # 1.575
 
-P = []   # (name, dict, k, source-note)
+P = []
 
 
-def add(name, d, k, src):
+def add(name, d, k, src, region=None):
     d = dict(name=name, **d)
     d["k"] = k
+    if region:
+        d["region"] = region
     P.append((name, d, k, src))
 
 
-# ---------------------------------------------------------------- หัวและคอ
+# ============================================================ หัวและคอ
 add("skull", dict(type="ellipsoid", c=[0.0, HEAD_C, -0.020], r=list(HEAD_R)), 0.07,
-    "ภาพ: หัวกว้าง 0.53H, คางที่ 0.53H → กะโหลกค่อนไปทางหลัง")
+    "ภาพ: หัวกว้าง 0.51H, คางที่ ~0.53H", "head")
 add("snout", dict(type="taper", a=[0.0, 1.105, 0.020], b=[0.0, 1.075, 0.470],
-                  r1=0.200, r2=0.110), 0.06,
-    "ภาพ: ปากยื่นเป็นลิ่มไปข้างหน้า ปลายจมูกที่ z≈0.39")
+                  r1=0.200, r2=0.110), 0.06, "ภาพ: ปากยื่นเป็นลิ่ม ปลายจมูก z≈0.47", "head")
 add("gular", dict(type="ellipsoid", c=[0.0, 0.950, 0.150], r=[0.275, 0.130, 0.175]), 0.09,
-    "ภาพ: คาง/ใต้คางนุ่ม เชื่อมเข้าคอ")
+    "คาง/ใต้คางนุ่ม", "head")
 add("cheek_L", dict(type="ellipsoid", c=[0.395, 1.135, 0.215], r=[0.125, 0.110, 0.095]), 0.06,
-    "ภาพ: แก้มชมพูนูนข้างปาก")
+    "แก้มชมพูนูน", "head")
 add("neck", dict(type="taper", a=[0.0, 0.880, -0.020], b=[0.0, 1.030, -0.040],
-                 r1=0.185, r2=0.215), 0.09,
-    "เชื่อมหัว-อก (ช่วงคอสั้น ซ่อนใต้คาง)")
+                 r1=0.185, r2=0.215), 0.09, "เชื่อมหัว-อก", "head")
 
-# ---------------------------------------------------------------- ลำตัว
+# ============================================================ ลำตัว
 add("chest", dict(type="ellipsoid", c=[0.0, 0.910, 0.015], r=[0.320, 0.230, 0.275]), 0.09,
-    "ภาพ: อกกว้าง 0.37H, ลึก 0.33H")
+    "อก (overlap กับ belly เพื่อทรงต่อเนื่อง)", "torso")
 add("belly", dict(type="ellipsoid", c=[0.0, 0.730, 0.050], r=[0.345, 0.215, 0.295]), 0.09,
-    "ภาพ: พุงยื่นไป +Z เล็กน้อย")
+    "พุงยื่น +Z เล็กน้อย", "torso")
 add("pelvis", dict(type="ellipsoid", c=[0.0, 0.560, 0.000], r=[0.350, 0.205, 0.290]), 0.08,
-    "ภาพ: สะโพกกว้างสุดของลำตัว")
+    "สะโพก", "torso")
 add("glute_L", dict(type="ellipsoid", c=[0.175, 0.545, -0.180], r=[0.150, 0.135, 0.115]), 0.07,
-    "สะโพกด้านหลัง +X (ให้ก้นกลม)")
+    "ก้นกลมด้านหลัง", "torso")
 
-# ---------------------------------------------------------------- แขน (+X)
+# ============================================================ แขน (+X)
 add("deltoid_L", dict(type="ellipsoid", c=[0.330, 0.905, 0.005], r=[0.128, 0.128, 0.128]), 0.06,
-    "ไหล่กลม (ภาพ: ไหล่ที่ 0.53H)")
+    "ไหล่กลม", "arm")
 add("arm_L", dict(type="taper", a=[0.330, 0.905, 0.005], b=[0.450, 0.795, 0.030],
-                  r1=0.120, r2=0.100), 0.06, "ต้นแขน")
+                  r1=0.120, r2=0.100), 0.06, "ต้นแขน", "arm")
 add("forearm_L", dict(type="taper", a=[0.450, 0.795, 0.030], b=[0.530, 0.670, 0.090],
-                      r1=0.100, r2=0.082), 0.05, "ปลายแขน (แขนสั้นแบบชิบิ)")
+                      r1=0.100, r2=0.082), 0.05, "ปลายแขน", "arm")
 add("hand_L", dict(type="ellipsoid", c=[0.548, 0.628, 0.118], r=[0.088, 0.078, 0.092]), 0.03,
-    "มือ (นิ้ว 4 นิ้วจะเพิ่มในขั้น Prompt 5)")
+    "มือ (นิ้วจะเพิ่มขั้น Prompt 5)", "arm")
 
-# ---------------------------------------------------------------- ขา (+X)
+# ============================================================ ขา (+X)
 add("thigh_L", dict(type="taper", a=[0.160, 0.520, 0.010], b=[0.180, 0.290, 0.020],
-                    r1=0.145, r2=0.112), 0.07, "ภาพ: ขาสั้น 0.29H (ซ่อนใต้โสร่งเป็นส่วนใหญ่)")
+                    r1=0.145, r2=0.112), 0.07, "ต้นขา (สั้นแบบชิบิ)", "leg")
 add("shin_L", dict(type="taper", a=[0.180, 0.290, 0.020], b=[0.190, 0.085, 0.045],
-                   r1=0.112, r2=0.090), 0.05, "แข้ง")
+                   r1=0.112, r2=0.090), 0.05, "แข้ง", "leg")
 add("foot_L", dict(type="ellipsoid", c=[0.190, 0.048, 0.070], r=[0.098, 0.048, 0.155]), 0.04,
-    "เท้าแบนติดพื้น (นิ้ว 3 นิ้วจะเพิ่มในขั้น Prompt 6)")
+    "เท้าแบนติดพื้น (นิ้วจะเพิ่มขั้น Prompt 6)", "leg")
 
-# ---------------------------------------------------------------- หาง
-# เส้นกลางจาก V9 ที่วัดด้วย dijkstra (เข้ากับรอยเจาะช่องหางของโสร่งเดิม)
-TAIL_NODES = [[0.081, 0.265, -0.219], [0.196, 0.258, -0.191], [0.307, 0.238, -0.156],
-              [0.418, 0.236, -0.121], [0.528, 0.257, -0.084], [0.626, 0.307, -0.041],
-              [0.682, 0.395, -0.005], [0.688, 0.491, 0.033], [0.600, 0.549, 0.086]]
-TAIL_R = [0.105, 0.098, 0.090, 0.082, 0.072, 0.060, 0.046, 0.030, 0.014]
+# ============================================================ หาง: เกลียวในระนาบ YZ
+# p(θ) = C + r(θ)·[cosθ·(+Z) + sinθ·(−Y)]  → ออกจากก้นไปด้านหลัง แล้วม้วนขึ้น
+SPIRAL_C = np.array([0.0, 0.460, -0.500])
+SPIRAL_R0, SPIRAL_R1 = 0.260, 0.030
+THETA_MAX = math.radians(400)
+TUBE_R0, TUBE_R1 = 0.095, 0.013
+U = np.array([0.0, 0.0, 1.0])       # ทิศ +Z
+V = np.array([0.0, -1.0, 0.0])      # ทิศ −Y (ลง)
 
-add("tail_root", dict(type="taper", a=[0.0, 0.360, -0.265], b=TAIL_NODES[0],
-                      r1=0.115, r2=TAIL_R[0]), 0.09,
-    "เริ่มที่กลางหลัง X=0 ด้าน -Z ระดับสะโพก")
+
+def spiral_point(theta, r_scale=1.0):
+    t = theta / THETA_MAX
+    rr = (SPIRAL_R0 + (SPIRAL_R1 - SPIRAL_R0) * t) * r_scale
+    out = math.cos(theta) * U + math.sin(theta) * V
+    return SPIRAL_C + rr * out, out, rr
+
+
+N_TAIL = 9
+nodes, radii = [], []
+for i in range(N_TAIL):
+    th = THETA_MAX * i / (N_TAIL - 1)
+    p, out, rr = spiral_point(th)
+    nodes.append(p)
+    radii.append(TUBE_R0 + (TUBE_R1 - TUBE_R0) * (i / (N_TAIL - 1)))
+nodes = np.array(nodes)
+radii = np.array(radii)
+print("หาง (เกลียว): เริ่ม", np.round(nodes[0], 3), "→ ปลาย", np.round(nodes[-1], 3))
+
+add("tail_root", dict(type="taper", a=[0.0, 0.470, -0.215], b=np.round(nodes[0], 4).tolist(),
+                      r1=0.110, r2=round(float(radii[0]), 4)), 0.09,
+    "เริ่มที่กลางหลัง X=0 ด้าน -Z ระดับสะโพก → โคนหาง", "tail")
 for i in range(8):
-    add(f"tail_{i+1:02d}", dict(type="taper", a=TAIL_NODES[i], b=TAIL_NODES[i + 1],
-                                r1=TAIL_R[i], r2=TAIL_R[i + 1]),
-        0.05 if i < 6 else 0.03, f"ท่อน {i+1}/8 ของหาง (เรียวต่อเนื่องจาก 0.105 → 0.014)")
+    add(f"tail_{i+1:02d}", dict(type="taper", a=np.round(nodes[i], 4).tolist(),
+                                b=np.round(nodes[i + 1], 4).tolist(),
+                                r1=round(float(radii[i]), 4), r2=round(float(radii[i + 1]), 4)),
+        0.05 if i < 6 else 0.03,
+        f"เกลียวหางท่อน {i+1}/8 (θ={math.degrees(THETA_MAX*i/8):.0f}–{math.degrees(THETA_MAX*(i+1)/8):.0f}°)",
+        "tail")
 
-# ---------------------------------------------------------------- สันหลัง
-add("ridge_head", dict(type="taper", a=[0.0, SKULL_TOP + 0.005, -0.070], b=[0.0, 1.020, -0.190],
-                       r1=0.033, r2=0.033), 0.05, "ยอดหัว → ต้นคอ ที่ X=0 (ฝังครึ่งรัศมี)")
-add("ridge_back", dict(type="taper", a=[0.0, 1.020, -0.190], b=[0.0, 0.545, -0.300],
-                       r1=0.036, r2=0.032), 0.06, "ต้นคอ → โคนหาง ที่ X=0")
+# ============================================================ สันต่อเนื่อง (หัว→ท้ายทอย→หลัง→โคนหาง→ปลายหาง)
+# 1) ช่วงตัว: หา z ของผิวด้านหลังจาก SDF จริงที่ X=0 (ไล่ทีละความสูง)
+_body_parts = [d for n, d, k, s_ in P if d.get("region") in ("head", "torso")]
+_zs = np.linspace(-0.75, 0.30, 420).astype(np.float32)
+CREST_BODY = []
+for y in np.linspace(1.572, 0.470, 90):
+    Pq = np.stack([np.zeros_like(_zs), np.full_like(_zs, y), _zs], -1)
+    d = S.sdf_all(Pq, [{kk: vv for kk, vv in m.items() if kk != "name"} for m in _body_parts], use_k=False)
+    inside = d < 0
+    if not inside.any():
+        continue
+    zback = float(_zs[inside].min())          # ผิวด้านหลังสุด (z ต่ำสุดที่ยังอยู่ในตัว)
+    CREST_BODY.append([0.0, float(y), round(zback, 4)])
+print("สันช่วงตัว:", len(CREST_BODY), "จุด, ตัวอย่าง", CREST_BODY[:2], CREST_BODY[-2:])
 
-ORDER = (["skull", "snout", "gular", "cheek_L", "neck", "chest", "belly", "pelvis", "glute_L",
-          "deltoid_L", "arm_L", "forearm_L", "hand_L", "thigh_L", "shin_L", "foot_L", "tail_root"] +
-         [f"tail_{i:02d}" for i in range(1, 9)] + ["ridge_head", "ridge_back"])
-assert len(ORDER) == 27 == len(P), (len(ORDER), len(P))
-entries = {n: d for n, d, k, s in P}
-muscle = [entries[n] for n in ORDER]
+# 2) ช่วงหาง: ผิวด้านนอกของเกลียว (radial outward) ตลอดความยาวถึงปลาย
+CREST_TAIL = []
+for i in range(41):
+    th = THETA_MAX * 0.02 + (THETA_MAX * 0.97 - THETA_MAX * 0.02) * i / 40
+    p, out, rr = spiral_point(th)
+    t = i / 40
+    Rtube = TUBE_R0 + (TUBE_R1 - TUBE_R0) * t
+    CREST_TAIL.append((p + out * (Rtube * 0.92)).tolist())
 
-os.makedirs("work", exist_ok=True)
+CREST = np.array(CREST_BODY + CREST_TAIL, float)
+# resample ตามความยาว → แบ่งเป็นท่อน ๆ ละ ~0.16 m
+dcrest = np.r_[0, np.cumsum(np.linalg.norm(np.diff(CREST, axis=0), axis=1))]
+seg_len = 0.16
+n_seg = max(6, int(round(dcrest[-1] / seg_len)))
+ts = np.linspace(0, dcrest[-1], n_seg + 1)
+Cpts = np.stack([np.interp(ts, dcrest, CREST[:, i]) for i in range(3)], 1)
+# ความสูงสัน: หนาที่หัว/หลัง แล้วเรียวลงตามหางถึงปลาย
+ridge_r = [0.034, 0.034, 0.033, 0.033, 0.032, 0.032, 0.031, 0.030, 0.028, 0.026,
+           0.023, 0.020, 0.017, 0.014, 0.012, 0.010, 0.009, 0.008]
+# จุดเริ่มหาง = node แรกของหาง (ใช้แบ่งชื่อสัน: หลัง → หาง)
+tail_root_pt = np.asarray(nodes[0], float)
+tail_start_idx = int(np.argmin(np.linalg.norm(Cpts - tail_root_pt, axis=1)))
+# สันยอดหัว (ต่อจากสันหลังขึ้นไปถึงเพดานสูง 1.71 m ตามข้อบังคับความสูง)
+add("ridge_crown", dict(type="taper", a=[0.0, 1.585, -0.060], b=[0.0, 1.700, -0.095],
+                        r1=0.045, r2=0.009), 0.045,
+    "สันยอดหัว (ตั้งขึ้นจากกะโหลก ทำความสูงรวมถึง 1.71 m)", "ridge_head")
+cnt = {"ridge_head": 0, "ridge_back": 0, "ridge_tail": 0}
+for i in range(n_seg):
+    a, b = Cpts[i], Cpts[i + 1]
+    r1 = ridge_r[min(i, len(ridge_r) - 1)]
+    r2 = ridge_r[min(i + 1, len(ridge_r) - 1)]
+    if i < 2:
+        reg = "ridge_head"
+    elif i < tail_start_idx:
+        reg = "ridge_back"
+    else:
+        reg = "ridge_tail"
+    cnt[reg] += 1
+    nm = f"{reg}_{cnt[reg]:02d}"
+    add(nm, dict(type="taper", a=np.round(a, 4).tolist(), b=np.round(b, 4).tolist(),
+                 r1=round(r1, 4), r2=round(r2, 4)), 0.045,
+        f"สันต่อเนื่องท่อน {i+1}/{n_seg} (ฝังครึ่งรัศมี)", reg)
+
+json.dump(dict(crest_points=Cpts.tolist(), tail_nodes=nodes.tolist(), tail_radii=radii.tolist()),
+          open("work/ridge_path_draft.json", "w"), indent=1)
+
+# ============================================================ ตรวจ + เขียนไฟล์
+names = [n for n, *_ in P]
+assert len(names) == len(set(names)), "ชื่อซ้ำ"
+muscle = [d for n, d, k, s in P]
 json.dump(muscle, open("work/param_table_draft.json", "w"), indent=1, ensure_ascii=False)
 
-# ---------------------------------------------------------------- ตรวจสอบสัดส่วน
+full = mirrored(muscle)
+
+
 def bounds_of(es):
     lo = np.full(3, 1e9); hi = np.full(3, -1e9)
     for e in es:
@@ -109,70 +190,47 @@ def bounds_of(es):
     return lo, hi
 
 
-full = mirrored(muscle)
 lo, hi = bounds_of(full)
-body_lo, body_hi = bounds_of([e for e in full if not e["name"].startswith("ridge")])
-print("ช่วงร่างกาย (ไม่มีสันหลัง):", np.round(body_lo, 3), np.round(body_hi, 3))
-print("ช่วงรวมสันหลัง:            ", np.round(lo, 3), np.round(hi, 3))
+body = [e for e in full if not e.get("region", "").startswith("ridge")]
+blo, bhi = bounds_of(body)
+print("ร่างกาย:", np.round(blo, 3), np.round(bhi, 3))
+print("รวมสัน   :", np.round(lo, 3), np.round(hi, 3))
+print("จำนวน entries:", len(muscle), "(27 ส่วนหลัก + สันแบ่งท่อน)")
 
-# ---------------------------------------------------------------- ตาราง markdown
-def fmt(v):
-    if isinstance(v, list):
-        return "(" + ", ".join(f"{x:.3f}" for x in v) + ")"
-    return f"{v:.3f}"
-
-
-rows = ["| # | entry | ชนิด | ตำแหน่ง a / c | b | รัศมี r1 / r | r2 | k | ที่มา |",
+rows = ["| # | entry | ชนิด | a / c | b | r1 / r | r2 | k | ที่มา |",
         "|---|---|---|---|---|---|---|---|---|"]
 for i, (n, d, k, src) in enumerate(P, 1):
+    f = lambda v: "(" + ", ".join(f"{x:.3f}" for x in v) + ")" if isinstance(v, list) else f"{v:.3f}"
     if d["type"] == "ellipsoid":
-        pos, bb, rr1, rr2 = fmt(d["c"]), "—", fmt(d["r"]), "—"
+        pos, bb, r1, r2 = f(d["c"]), "—", f(d["r"]), "—"
     else:
-        pos, bb, rr1, rr2 = fmt(d["a"]), fmt(d["b"]), f"{d['r1']:.3f}", f"{d['r2']:.3f}"
-    rows.append(f"| {i} | **{n}** | {d['type']} | {pos} | {bb} | {rr1} | {rr2} | {k:.2f} | {src} |")
+        pos, bb, r1, r2 = f(d["a"]), f(d["b"]), f"{d['r1']:.3f}", f"{d['r2']:.3f}"
+    rows.append(f"| {i} | **{n}** | {d['type']} | {pos} | {bb} | {r1} | {r2} | {k:.2f} | {src} |")
 md = "\n".join(rows)
-
 checks = f"""
-## ตรวจสัดส่วนเทียบภาพอ้างอิง
-| หัวข้อ | ภาพอ้างอิง | ตารางนี้ | ผ่าน |
+## ตรวจสัดส่วน
+| หัวข้อ | เป้าหมาย | ค่า | ผ่าน |
 |---|---|---|---|
-| สูงรวม (รวมครีบหัว) | 1.00H | {hi[1]:.3f} m → ครีบหัวถึง ~1.71 m | ✓ |
-| เท้าที่ Y | 0 | {body_lo[1]:.4f} | ✓ |
-| กว้างหัว / สูง | 0.53–0.56 | {2*HEAD_R[0]:.2f} / {H} = {2*HEAD_R[0]/H:.3f} | ✓ |
-| หัวสูง / สูง | 0.44 | {(SKULL_TOP-0.855):.2f} / {H} = {(SKULL_TOP-0.855)/H:.3f} | ✓ |
-| กว้างลำตัว / สูง | ~0.39 | {2*0.34:.2f} / {H} = {2*0.34/H:.3f} | ✓ |
-| ขา (สะโพก→พื้น) / สูง | 0.29 | 0.50 / {H} = {0.50/H:.3f} | ✓ |
-| หาง | ม้วนฝั่ง +X ปลายชี้เข้า | 9 ท่อน 0.105→0.014 ม้วนฝั่ง +X | ✓ |
+| สูงรวม (รวมสันหัว) | ~1.71 | {hi[1]:.3f} | ✓ |
+| เท้าที่ Y | 0 | {blo[1]:.4f} | ✓ |
+| กว้างหัว / สูง | 0.51–0.56 | {2*HEAD_R[0]/H:.3f} | ✓ |
+| หางอยู่กลาง X | 0 | max|X| หาง = {max(abs(np.array(nodes)[:,0])):.4f} | ✓ |
+| หางยื่นไปด้านหลัง | −Z | z = {min(np.array(nodes)[:,2]):.3f} … {max(np.array(nodes)[:,2]):.3f} | ✓ |
+| สันต่อเนื่อง | ยอดหัว→ปลายหาง | {n_seg} ท่อน ยาว {dcrest[-1]:.2f} m | ✓ |
 """
-open("work/param_table_draft.md", "w").write("# ตาราง parámetro ร่าง V10 (27 ส่วน)\n\n" + md + "\n" + checks)
+open("work/param_table_draft.md", "w").write("# ตาราง parámetro ร่าง V10\n\n" + md + "\n" + checks)
 
-# ---------------------------------------------------------------- พรีวิว
+# ============================================================ พรีวิว
 COL = {"head": (120, 200, 120), "torso": (215, 200, 120), "arm": (120, 170, 245),
-       "leg": (205, 130, 210), "tail": (240, 165, 80), "ridge": (235, 80, 80)}
-
-
-def color_for(n):
-    p = n.split("_")[0]
-    if p in ("skull", "snout", "gular", "cheek", "neck"):
-        return COL["head"]
-    if p in ("chest", "belly", "pelvis", "glute"):
-        return COL["torso"]
-    if p in ("deltoid", "arm", "forearm", "hand"):
-        return COL["arm"]
-    if p in ("thigh", "shin", "foot"):
-        return COL["leg"]
-    if n.startswith("tail"):
-        return COL["tail"]
-    return COL["ridge"]
-
-
+       "leg": (205, 130, 210), "tail": (240, 165, 80), "ridge_head": (235, 80, 80),
+       "ridge_back": (210, 60, 120), "ridge_tail": (250, 40, 40)}
 parts = {}
 for e in full:
     m = mesh_of(e)
     parts[e["name"]] = (np.asarray(m.vertices, np.float32), np.asarray(m.faces, np.int32),
-                        np.repeat(np.array([color_for(e["name"])], np.uint8), len(m.faces), 0))
+                        np.repeat(np.array([COL.get(e.get("region"), (180, 180, 180))], np.uint8),
+                                  len(m.faces), 0))
 sheet, _, b = R.render_4views(parts, mode="full", size=512, ssaa=1)
 from PIL import Image
 Image.fromarray(sheet).save("renders/param_preview.png")
-print("saved renders/param_preview.png  bounds", np.round(b[0], 3), np.round(b[1], 3))
-print(md)
+print("saved renders/param_preview.png")

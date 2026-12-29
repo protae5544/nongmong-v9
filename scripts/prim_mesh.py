@@ -6,7 +6,7 @@ import numpy as np
 import trimesh
 
 
-def ellipsoid_mesh(c, r, n=28, mrows=18):
+def ellipsoid_mesh(c, r, n=40, mrows=26):
     u = np.linspace(0, np.pi, mrows + 1)
     v = np.linspace(0, 2 * np.pi, n, endpoint=False)
     U, Vv = np.meshgrid(u, v, indexing="ij")
@@ -19,12 +19,12 @@ def ellipsoid_mesh(c, r, n=28, mrows=18):
     for i in range(mrows):
         for j in range(n):
             j2 = (j + 1) % n
-            faces += [[idx[i, j], idx[i, j2], idx[i + 1, j2]],
-                      [idx[i, j], idx[i + 1, j2], idx[i + 1, j]]]
-    return trimesh.Trimesh(pts, np.array(faces))
+            faces += [[idx[i, j], idx[i + 1, j2], idx[i, j2]],
+                      [idx[i, j], idx[i + 1, j], idx[i + 1, j2]]]
+    return trimesh.Trimesh(pts, np.array(faces))   # process=True จะ merge vertex ที่ขั้วเอง
 
 
-def taper_mesh(a, b, r1, r2, n=24, caps=True):
+def taper_mesh(a, b, r1, r2, n=36, caps=True):
     a, b = np.asarray(a, float), np.asarray(b, float)
     u = b - a
     L = np.linalg.norm(u)

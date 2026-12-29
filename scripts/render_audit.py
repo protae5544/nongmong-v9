@@ -139,16 +139,18 @@ def rasterize(tri2d, triz, cols, W, H, img, zbuf, chunk=3_000_000):
         d = (p1[:, 1] - p2[:, 1]) * (p0[:, 0] - p2[:, 0]) + (p2[:, 0] - p1[:, 0]) * (p0[:, 1] - p2[:, 1])
         d = np.where(np.abs(d) < 1e-12, 1e-12, d)
         fx = xx + 0.5; fy = yy + 0.5
+        # barycentric จริง (ไม่คูณ sgn) เพื่อให้ w0+w1+w2 = 1 และ interpolate z ได้ถูก
         w0 = ((p1[:, 1] - p2[:, 1]) * (fx - p2[:, 0]) + (p2[:, 0] - p1[:, 0]) * (fy - p2[:, 1])) / d
         w1 = ((p2[:, 1] - p0[:, 1]) * (fx - p2[:, 0]) + (p0[:, 0] - p2[:, 0]) * (fy - p2[:, 1])) / d
         w2 = 1.0 - w0 - w1
-        ins = (w0 >= -1e-6) & (w1 >= -1e-6) & (w2 >= -1e-6)
+        # w หารด้วย d แล้ว >0 เสมอเมื่ออยู่ในการเหลี่ยม (ใช้ได้ทั้งสองทิศ winding) — ไม่ต้องคูณ sgn
+        ins = (w0 >= -2e-3) & (w1 >= -2e-3) & (w2 >= -2e-3)
         if not ins.any():
             continue
         z = w0[ins] * Z[tidx[ins], 0] + w1[ins] * Z[tidx[ins], 1] + w2[ins] * Z[tidx[ins], 2]
         flat = yy[ins] * W + xx[ins]
         cols_f = cols[tidx[ins]]
-        order = np.argsort(z, kind="stable")          # เขียนไกล->ใกล้ แล้วใกล้ทับ
+        order = np.lexsort((z, flat))     # เรียงตามพิกเซลก่อน แล้วตามความลึก (ใกล้สุดก่อน)
         flat = flat[order]; z = z[order]; cols_f = cols_f[order]
         first = np.ones(len(flat), bool)
         first[1:] = flat[1:] != flat[:-1]
