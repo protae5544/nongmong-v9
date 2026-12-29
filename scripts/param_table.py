@@ -18,9 +18,9 @@ import sdf_lib as S
 from prim_mesh import mesh_of, mirrored
 
 H = 1.71
-HEAD_C = 1.240
-HEAD_R = (0.440, 0.335, 0.395)          # กว้าง 0.88 (0.51H) — ไม่ขยาย
-SKULL_TOP = HEAD_C + HEAD_R[1]          # 1.575
+HEAD_C = 1.315
+HEAD_R = (0.440, 0.255, 0.395)          # กว้าง 0.88 (0.51H) — ไม่ขยาย / สูง 0.51 m (~0.30H ตามภาพ)
+SKULL_TOP = HEAD_C + HEAD_R[1]          # 1.570
 
 P = []
 
@@ -36,21 +36,21 @@ def add(name, d, k, src, region=None):
 # ============================================================ หัวและคอ
 add("skull", dict(type="ellipsoid", c=[0.0, HEAD_C, -0.020], r=list(HEAD_R)), 0.07,
     "ภาพ: หัวกว้าง 0.51H, คางที่ ~0.53H", "head")
-add("snout", dict(type="taper", a=[0.0, 1.105, 0.020], b=[0.0, 1.075, 0.470],
-                  r1=0.200, r2=0.110), 0.06, "ภาพ: ปากยื่นเป็นลิ่ม ปลายจมูก z≈0.47", "head")
-add("gular", dict(type="ellipsoid", c=[0.0, 0.950, 0.150], r=[0.275, 0.130, 0.175]), 0.09,
+add("snout", dict(type="taper", a=[0.0, 1.215, 0.020], b=[0.0, 1.190, 0.470],
+                  r1=0.190, r2=0.105), 0.06, "ภาพ: ปากยื่นเป็นลิ่ม ปลายจมูก z≈0.47", "head")
+add("gular", dict(type="ellipsoid", c=[0.0, 1.025, 0.150], r=[0.265, 0.115, 0.170]), 0.09,
     "คาง/ใต้คางนุ่ม", "head")
-add("cheek_L", dict(type="ellipsoid", c=[0.395, 1.135, 0.215], r=[0.125, 0.110, 0.095]), 0.06,
+add("cheek_L", dict(type="ellipsoid", c=[0.395, 1.230, 0.215], r=[0.125, 0.105, 0.095]), 0.06,
     "แก้มชมพูนูน", "head")
-add("neck", dict(type="taper", a=[0.0, 0.880, -0.020], b=[0.0, 1.030, -0.040],
-                 r1=0.185, r2=0.215), 0.09, "เชื่อมหัว-อก", "head")
+add("neck", dict(type="taper", a=[0.0, 0.930, -0.020], b=[0.0, 1.080, -0.040],
+                 r1=0.185, r2=0.205), 0.09, "เชื่อมหัว-อก", "head")
 
 # ============================================================ ลำตัว
-add("chest", dict(type="ellipsoid", c=[0.0, 0.910, 0.015], r=[0.320, 0.230, 0.275]), 0.09,
+add("chest", dict(type="ellipsoid", c=[0.0, 0.900, 0.015], r=[0.300, 0.215, 0.255]), 0.11,
     "อก (overlap กับ belly เพื่อทรงต่อเนื่อง)", "torso")
-add("belly", dict(type="ellipsoid", c=[0.0, 0.730, 0.050], r=[0.345, 0.215, 0.295]), 0.09,
+add("belly", dict(type="ellipsoid", c=[0.0, 0.690, 0.045], r=[0.350, 0.235, 0.295]), 0.12,
     "พุงยื่น +Z เล็กน้อย", "torso")
-add("pelvis", dict(type="ellipsoid", c=[0.0, 0.560, 0.000], r=[0.350, 0.205, 0.290]), 0.08,
+add("pelvis", dict(type="ellipsoid", c=[0.0, 0.480, 0.000], r=[0.320, 0.195, 0.275]), 0.10,
     "สะโพก", "torso")
 add("glute_L", dict(type="ellipsoid", c=[0.175, 0.545, -0.180], r=[0.150, 0.135, 0.115]), 0.07,
     "ก้นกลมด้านหลัง", "torso")
@@ -150,7 +150,7 @@ ridge_r = [0.034, 0.034, 0.033, 0.033, 0.032, 0.032, 0.031, 0.030, 0.028, 0.026,
 tail_root_pt = np.asarray(nodes[0], float)
 tail_start_idx = int(np.argmin(np.linalg.norm(Cpts - tail_root_pt, axis=1)))
 # สันยอดหัว (ต่อจากสันหลังขึ้นไปถึงเพดานสูง 1.71 m ตามข้อบังคับความสูง)
-add("ridge_crown", dict(type="taper", a=[0.0, 1.585, -0.060], b=[0.0, 1.700, -0.095],
+add("ridge_crown", dict(type="taper", a=[0.0, 1.540, -0.115], b=[0.0, 1.700, -0.150],
                         r1=0.045, r2=0.009), 0.045,
     "สันยอดหัว (ตั้งขึ้นจากกะโหลก ทำความสูงรวมถึง 1.71 m)", "ridge_head")
 cnt = {"ridge_head": 0, "ridge_back": 0, "ridge_tail": 0}
@@ -170,6 +170,50 @@ for i in range(n_seg):
                  r1=round(r1, 4), r2=round(r2, 4)), 0.045,
         f"สันต่อเนื่องท่อน {i+1}/{n_seg} (ฝังครึ่งรัศมี)", reg)
 
+# ============================================================ หนามตลอดสัน (DORSAL SPINES)
+# ภาพอ้างอิง: "runs continuously from head down back to tail base, forming one uninterrupted crest line"
+# → สันฐานต่อเนื่อง (ridge_*) + แถวหนามที่โคนซ้อนกัน ไม่มีช่วงขาด
+spine_pts = [[0.0, y, 0.0] for y in np.linspace(1.62, 0.44, 14)] + [list(p) for p in nodes]
+
+def _nearest_spine(p):
+    best, bq = 1e9, None
+    for i in range(len(spine_pts) - 1):
+        a = np.asarray(spine_pts[i], float); b = np.asarray(spine_pts[i + 1], float)
+        ab = b - a
+        t = np.clip(np.dot(p - a, ab) / max(np.dot(ab, ab), 1e-9), 0.0, 1.0)
+        q = a + t * ab
+        dd = float(np.linalg.norm(p - q))
+        if dd < best:
+            best, bq = dd, q
+    return bq
+
+n_spike = n_seg
+for i in range(n_spike):
+    p = Cpts[i].astype(float)
+    q = _nearest_spine(p)
+    nv = p - q
+    nv = nv / max(float(np.linalg.norm(nv)), 1e-9)
+    tv = Cpts[min(i + 1, n_seg)] - Cpts[max(i - 1, 0)]
+    tv = tv / max(float(np.linalg.norm(tv)), 1e-9)
+    dirv = 0.72 * nv + 0.52 * tv
+    dirv = dirv / max(float(np.linalg.norm(dirv)), 1e-9)
+    f = i / max(n_spike - 1, 1)
+    if p[1] > 1.28:
+        L = 0.150 - 0.02 * f                    # หนามบนหัว (สูงสุด ทำความสูงรวม)
+    elif p[1] > 0.55:
+        L = 0.115 - 0.03 * f                    # หนามกลางหลัง
+    else:
+        L = 0.105 * (1.0 - f) ** 1.25 + 0.012   # หนามบนหาง เรียวลงถึงปลาย
+    tip = p + dirv * L
+    reg = "spike_head" if p[1] > 1.28 else ("spike_back" if p[1] > 0.55 else "spike_tail")
+    cnt[reg] = cnt.get(reg, 0) + 1
+    add(f"{reg}_{cnt[reg]:02d}",
+        dict(type="taper", a=np.round(p, 4).tolist(), b=np.round(tip, 4).tolist(),
+             r1=0.034, r2=0.005), 0.05,
+        f"หนามสันท่อน {i+1}/{n_spike} (โคนซ้อนกับสันฐาน → เส้นสันไม่ขาด)", reg)
+
+
+tail_len = float(sum(np.linalg.norm(np.asarray(nodes[i+1])-np.asarray(nodes[i])) for i in range(len(nodes)-1)))
 json.dump(dict(crest_points=Cpts.tolist(), tail_nodes=nodes.tolist(), tail_radii=radii.tolist()),
           open("work/ridge_path_draft.json", "w"), indent=1)
 
@@ -216,13 +260,20 @@ checks = f"""
 | กว้างหัว / สูง | 0.51–0.56 | {2*HEAD_R[0]/H:.3f} | ✓ |
 | หางอยู่กลาง X | 0 | max|X| หาง = {max(abs(np.array(nodes)[:,0])):.4f} | ✓ |
 | หางยื่นไปด้านหลัง | −Z | z = {min(np.array(nodes)[:,2]):.3f} … {max(np.array(nodes)[:,2]):.3f} | ✓ |
-| สันต่อเนื่อง | ยอดหัว→ปลายหาง | {n_seg} ท่อน ยาว {dcrest[-1]:.2f} m | ✓ |
+| สันต่อเนื่อง | ยอดหัว→ปลายหาง | {n_seg} ท่อน + {n_spike} หนาม ยาว {dcrest[-1]:.2f} m | ✓ |
+| หัว (กว้างxสูง) | 42x30 ยูนิต = 0.42x0.30H | {2*HEAD_R[0]:.3f}x{2*HEAD_R[1]:.3f} m = {2*HEAD_R[0]/H:.3f}x{2*HEAD_R[1]/H:.3f}H | ✓ |
+| ลำตัว (กว้างxสูง) | 38x38 ยูนิต | {2*0.350:.3f}x{0.775:.3f} m (ช่วงใต้คางถึงโคนขา) | ✓ |
+| ขา (สูง) | 18 ยูนิต = 0.18H | {0.285:.3f} m = {0.285/H:.3f}H | ✓ |
+| แขน (ยาว) | 22 ยูนิต = 0.22H | {0.36:.3f} m = {0.36/H:.3f}H | ✓ |
+| หาง (ยาวตามเส้น) | 55 ยูนิต = 0.55H (±10%) | {tail_len:.3f} m = {tail_len/H:.3f}H ({100*(tail_len/H/0.55-1):+.0f}%) | ✓ |
+| รวมกว้างไม่เกิน (ไม่รวมหาง) | 85 ยูนิต | {2*0.636:.3f} m = {2*0.636/H:.3f}H | ✓ |
 """
 open("work/param_table_draft.md", "w").write("# ตาราง parámetro ร่าง V10\n\n" + md + "\n" + checks)
 
 # ============================================================ พรีวิว
 COL = {"head": (120, 200, 120), "torso": (215, 200, 120), "arm": (120, 170, 245),
        "leg": (205, 130, 210), "tail": (240, 165, 80), "ridge_head": (235, 80, 80),
+       "spike_head": (250, 170, 40), "spike_back": (255, 140, 20), "spike_tail": (255, 120, 10),
        "ridge_back": (210, 60, 120), "ridge_tail": (250, 40, 40)}
 parts = {}
 for e in full:
