@@ -1,0 +1,111 @@
+# agent_log.txt — บันทึกงาน NongMong V10 (Python + trimesh, ไม่ใช้ Blender)
+# กฎ G ข้อ 6: ทุกขั้นบันทึก [ขั้นที่] / [ทำอะไร] / [คำสั่ง] / [เหตุผล] + output ท้าย
+# RAM เพดาน 2.5 GB, res ≤ 192, float32, ห้ามเขียนทับต้นฉบับ
+
+================================================================================
+[ขั้นที่ 0] ตรวจสภาพแวดล้อม + สถานะ repo
+[ทำอะไร] ตรวจว่ามีไฟล์อะไรในเครื่อง (muscle_map.json / group_assignment.json / render_audit.py ยังไม่มี)
+[คำสั่ง] ls -la ; python -c "import numpy,scipy,skimage,trimesh,psutil"
+[เหตุผล] ยืนยันว่า Prompt 1 ยังไม่เคยรันใน repo นี้ ต้องทำ infra ก่อน
+[ผล] repo มีแค่ SK_NongMong_V9_fin.glb, คู่มือ.txt, PDF, AGENTS.md, README.md
+     Python 3.11.2 (ระบบเป็น externally-managed) → สร้าง .venv
+     ติดตั้งเฉพาะที่กฎอนุญาต: numpy 2.4.6, scipy 1.17.1, skimage 0.26.0, trimesh 5.2.6, psutil 7.2.2
+     RAM เครื่อง 3.9 GB / 2 cores
+
+================================================================================
+[ขั้นที่ 1] ตรวจโครงสร้าง GLB ต้นฉบับ
+[คำสั่ง] .venv/bin/python scripts/inspect_model.py ; parse GLB JSON
+[ผล] scene graph: world → Node0(scale .001 + rot) → Node1(rot) → Node2(7 primitives) + TailSpikes
+     ผลรวม = 0.001 * rot180X → (x,y,z) = 0.001*(x_raw, -y_raw, -z_raw) ⇒ Y ขึ้น หน้า +Z
+     bounds 世界 = x -0.636..0.856, y -0.013..1.712, z -0.457..0.438  ⇒ สูง 1.712 m, เท้าที่ Y≈0 ✓
+     prim0 Mesh0     1,242 faces (แผ่น decal บาง 171 ชิ้น)
+     prim1 Mesh0_1     370
+     prim2 Mesh0_2     763
+     prim3 Mesh0_3  38,575 (BODY+CLOTHES+FACE+FINS+PROPS, 69 shells หลัง merge vertex)
+     prim4 Mesh0_4     112 (จานขาวแบนที่เอว Y=0.865)
+     prim5 Mesh0_5      78 (degenerate)
+     prim6 Mesh0_6   2,688 (ลูกตาสองข้าง)
+     TailSpikes         48 (หนามหาง 12 ชิ้น)
+     texture: PNG 2560×2560, UV ครบ, material PBR
+
+================================================================================
+[ขั้นที่ 2] สร้าง render_audit.py (ตัวเรนเดอร์มาตรฐาน ใช้ซ้ำทุก Prompt)
+[คำสั่ง] .venv/bin/python scripts/render_audit.py SK_NongMong_V9_fin.glb --mode solid --out renders/audit_solid_4views.png
+[เหตุผล] กฎ G ข้อ 5 ต้องใช้ render_audit.py "ตัวเดิม" 4 มุม 512 px solid
+[ผล] กล้อง orthographic คงที่: front(+Z) / side(+X) / back(-Z) / top(+Y), SSAA 2 → 1032×1032
+     เวลารวม 19.9 s, RSS 185 MB  (ซอฟต์แวร์ rasterizer numpy+skimage ไม่ใช้ GPU)
+     ได้ renders/audit_solid_4views.png และ renders/audit_full_4views.png (แบบมีสี texture)
+
+[ขั้นที่ 2b] debug rasterizer
+[ปัญหา] เวอร์ชันแรก np.stack([sx[F],sy[F],sz[F]], 1) วางแกนผิด → พิกัดเพี้ยน
+         ต้องไล่ 4.8 พันล้าน fragment/มุม (ค้าง >300 s)
+[แก้] เปลี่ยนเป็น axis=-1 และเปลี่ยน loop ต่อ triangle → vectorized fragment + np.repeat
+[ผล] 4.5 s/มุม (เดิม >5 นาที/มุม)
+
+================================================================================
+[ขั้นที่ 3] แยก shell + จำแนกด้วยสี texture
+[คำสั่ง] scripts/list_shells.py, scripts/diag_shells.py, scripts/shell_thumbnails.py
+[ผล] prim3 = 69 shells (merge vertex) ไม่ใช่ 27/92 ตามคำอธิบายในแผน
+     ⚠ RAM: list_shells.py พีค 2.77 GB เกินเพดาน 2.5 GB → หยุดใช้สคริปต์นั้น
+       (สาเหตุ: คำนวณ volume/inertia ของทุก shell พร้อมกัน) ใช้ diag_shells แทน (216 MB)
+     จำแนกอัตโนมัติด้วยสีได้ไม่แม่น (หางถูกจัดเป็น cloth_red, เสื้อเป็น other)
+     → ทำ renders/shells_page1.png, page2.png (ตารางภาพย่อราย shell + เงาตัวเทียบ) แล้วอ่านด้วยตา
+
+[ขั้นที่ 3b] อ่านผลจากภาพย่อ (ได้ mapping ที่เชื่อถือได้)
+  c00 กะโหลก | c04 ปากบน/จมูก | c06 ใต้คาง | c05 ท้ายกะโหลก | c11/c12 แก้ม
+  c08/c09 ลูกตา | c16 ปาก | c13/c14 เท้า | c17/c18 แข้ง | c19/c20 มือ
+  c32/c34 ไหล่ | c33/c35 ศอก | c40-c48 ข้อเท้า/ข้อมือ | c01 หาง
+  c02/c03 ลำตัว+โพก | c15 ชายโสร่ง | c24/c25/c36 คอเสื้อ | c51/c52/c55 เข็มขัด
+  c53/c54 แขนเสื้อ | c58-c61 กระเป๋า/สาย | c21/c23/c28 ครีบหัว | c49/c50 สันหลังเดิม
+  c07/c10/c22/c29-c31 ของถือ (ไม่ใช้)
+
+================================================================================
+[ขั้นที่ 4] Prompt 1 — muscle_map.json + group_assignment.json
+[คำสั่ง] .venv/bin/python scripts/make_muscle_map.py
+[เหตุผล] fit 27 entries (ellipsoid/taper) จาก shell จริง + mirror _L→_R (กลับค่า X)
+[วิธี fit ที่ลงเอย]
+  * หัว: ellipsoid แบบทน outlier (r = 2.05σ ต่อแกน, ตัดจุดไกล 3 รอบ) จาก c00+c05
+  * snout/gular: ellipsoid จากช่วงพิกัดจริง (z>0.10 / ใต้คาง)
+  * ลำตัว: chest/belly/pelvis/glute = fit_band ต่อช่วง Y (r_y = ครึ่งช่วง เพื่อให้ต่อกันสนิท)
+  * แขน/ขา: ใช้ center+radius ของ ball-chain sphere ที่อ่านได้
+    (ไหล่ c34 r=0.126, ศอก c35 r=0.130, มือ c20 r=0.072,
+     เข่า c18 r=0.105, ข้อเท้า c48 r=0.078, เท้า c14 r=0.122)
+  * หาง: dijkstra บนผิวจากจุดเกาะ → bin centroid → splprep smooth (s=0.02)
+    → 9 node + วัดรัศมีด้วย cKDTree (ระยะผิวถึงเส้นกลาง p80) → บังคับเรียว monotone
+    → กันปลายหักกลับ (ตัดโหนดที่มุม >100°) แล้ว resample
+  * ridge_head/ridge_back: taper บน X=0 ฝังครึ่งรัศมี r=0.032-0.038
+[ผล] muscle_map.json 27 entries ✓  group_assignment.json (69 shells + prims) ✓
+     work/muscle_map_report.txt (ตาราง entry/type/k/source/params) ✓
+     renders/muscle_map_preview.png (ทรงที่ fit 4 มุม) ✓
+     IoU vs โมเดลเดิม (prim3+prim6): front 0.783 | side 0.621 | back 0.783 | top 0.696
+     RSS พีค 214 MB, เวลา 10.6 s
+[สถานะ] ยังไม่ผ่านเกณฑ์ IoU ≥ 0.90 (Prompt 2) — ต้องปรับต่อ:
+     - ลำตัวเป็นแผ่นซ้อนกัน 3 ชั้น ต้องทำให้เป็นทรงหยดน้ำต่อเนื่อง
+     - ปลายหางยังไม่เรียวถึง ~0.01 (จบที่ 0.074)
+     - side/top IoU ต่ำเพราะทรง fit ไม่มีปริมาตรเสื้อผ้า (audit มีเสื้อ)
+
+================================================================================
+[ถัดไป] Prompt 2: build_sdf.py (res=128 → v01, res=192 → v02)
+  ต้องผ่าน: watertight, ไม่มี non-manifold, normal ออกนอก, Taubin 3 รอบ,
+  ไม่มีรอยต่อแข็งที่คอ/ไหล่/สะโพก/โคนหาง, front IoU ≥ 0.90
+
+================================================================================
+[รอบ 2] ทิศทางใหม่: วาดร่างกายใหม่ทั้งตัว ยึดสัดส่วนจาก PDF 9 มุม
+[ผู้ใช้อนุมัติ] proportion = ยึดตาม PDF, scope = โชว์ตาราง parámetro ก่อนสร้าง mesh
+
+[ขั้นที่ A] ดึงภาพ 9 มุมจาก PDF
+[คำสั่ง] python stdlib (re + zlib) แกะ XObject /Image 1 ก้อน 600x590 FlateDecode (RGB 1,062,000 B)
+[ผล] work/pdf/ref_9views.png (600x590) + ref_9views_2x.png (1200x1180)
+     ไม่ได้ติดตั้งไลบรารีเพิ่ม (ใช้ zlib ของ Python)
+
+[ขั้นที่ B] วัดสัดส่วนจากภาพ (scripts/measure_ref.py)
+[ผล] แยกช่อง 3x3 ด้วยเส้นกริดที่ row 189,379 / col 209,399
+     front: หัวกว้างสุด 0.556H ที่ y=0.675, ลำตัว 0.881H ที่ y=0.306 (รวมหาง/กระเป๋า)
+     ⇒ ตัวละครอ้างอิงสูง ~2.3 หัว ⇒ คงความเป็นชิบิ (ตรงกับ V9 ที่หัวกว้าง 0.97 m)
+
+[ขั้นที่ C] ร่างตาราง 27 ส่วน (scripts/param_table.py + scripts/prim_mesh.py)
+[ผล] work/param_table_draft.json / .md + renders/param_preview.png
+     ตรวจ: สูง 1.575 (ครีบหัวขึ้นไปถึง ~1.71), เท้า Y=0.000, หัวกว้าง 0.91 m = 0.532H
+     ปรับ 1 รอบ: ลำตัวจากแผ่นซ้อน 3 ชั้น → overlap เป็นทรงถังต่อเนื่อง,
+     ปากยื่น z=0.47 พ้นกะโหลก, เท้าแตะแข้ง, โคนหางลงมาที่ระดับก้น y=0.36
+[สถานะ] รออนุมัติตารางก่อนสร้าง mesh (Prompt 2)
