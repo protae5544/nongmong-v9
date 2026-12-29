@@ -19,7 +19,7 @@ measure_glb.py — วัดขนาดจริงของโมเดล .gl
   - อ่านไฟล์ต้นฉบับอย่างเดียว ไม่เขียนทับ
 
 วิธีใช้
-  python3 tools/measure_glb.py SK_NongMong_V9_fin.glb out/model_measured.json
+  python3 tools/measure_glb.py SK_NongMong_V9_fin.glb spec/model_measured.json
 """
 
 import json
@@ -180,7 +180,7 @@ def profile(verts, y0, y1, step=0.05):
 
 def main():
     src = sys.argv[1] if len(sys.argv) > 1 else "SK_NongMong_V9_fin.glb"
-    dst = sys.argv[2] if len(sys.argv) > 2 else "out/model_measured.json"
+    dst = sys.argv[2] if len(sys.argv) > 2 else "spec/model_measured.json"
     try:
         js, bins, nbytes = read_glb(src)
     except ValueError as e:

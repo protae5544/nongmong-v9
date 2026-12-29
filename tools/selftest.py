@@ -60,7 +60,7 @@ def main():
                   expect_ok=False)
     check("missing: ไฟล์ glb ไม่มี -> ขึ้น error", ok and ("ไม่พบไฟล์" in out),
           out.splitlines()[-1] if out else "")
-    ok, out = run([PY, "tools/measure_reference_images.py", "out/"], expect_ok=False)
+    ok, out = run([PY, "tools/measure_reference_images.py", "spec/"], expect_ok=False)
     check("missing: ไม่ส่งภาพเข้า -> บอกวิธีใช้และไม่เขียนทับผลเดิม", ok and ("ไม่ได้ระบุไฟล์ภาพ" in out),
           out.splitlines()[-1] if out else "")
 

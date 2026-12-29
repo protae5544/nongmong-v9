@@ -14,12 +14,12 @@ measure_reference_images.py — วัดภาพอ้างอิง 3 ภา
     4) rowscan: level 0 = เท้า, level 1 = ปลายหนาม, ความกว้างเป็นสัดส่วนต่อความสูง
   ผลพลอยได้: ตัวเลขของภาพ 1/2/3 กลับมาใกล้กัน (aspect 0.812 / 0.804 / 0.812)
 
-ผลลัพธ์ (ใน out/)
+ผลลัพธ์ (ใน spec/)
   ref_recheck.json     profile 21 ระดับ + ขนาดกล่อง + วิธีที่ใช้ ต่อภาพ
   ref_<n>_mask.png     ภาพเงาที่ใช้วัดจริง (เปิดดูย้อนได้ว่าเอาอะไรมาวัด)
 
 ใช้
-  python3 tools/measure_reference_images.py work/ref_1.jpeg work/ref_2.jpeg work/ref_3.jpeg out/
+  python3 tools/measure_reference_images.py assets/reference/ref_1.jpeg assets/reference/ref_2.jpeg assets/reference/ref_3.jpeg spec/
 """
 
 import json
@@ -54,10 +54,10 @@ def measure(path, mode, kill_annot, close_r):
 
 def main():
     imgs = [a for a in sys.argv[1:] if a.lower().endswith((".jpeg", ".jpg", ".png"))]
-    outdir = sys.argv[-1] if not sys.argv[-1].lower().endswith((".jpeg", ".jpg", ".png")) else "out"
+    outdir = sys.argv[-1] if not sys.argv[-1].lower().endswith((".jpeg", ".jpg", ".png")) else "spec"
     if not imgs:
         print("[ผิดพลาด] ไม่ได้ระบุไฟล์ภาพ เช่น: python3 tools/measure_reference_images.py "
-              "assets/reference/ref_1.jpeg ... out/")
+              "assets/reference/ref_1.jpeg ... spec/")
         sys.exit(2)
     os.makedirs(outdir, exist_ok=True)
     res = {}

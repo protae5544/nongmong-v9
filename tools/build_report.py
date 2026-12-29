@@ -5,10 +5,10 @@ build_report.py — สร้างรายงาน "วัดขนาด ต
 -----------------------------------------------------------------------
 ทำอะไร
   รวมผลวัด 3 แหล่งที่วัดด้วยไม้บรรทัดเดียวกัน แล้วสร้างรายงาน HTML ไฟล์เดียวจบ
-    out/ref_recheck.json      ภาพอ้างอิง 3 ภาพ (วัดใหม่ ตัดลูกศร/ตัวหนังสือออก)
-    out/model_rowscan.json    โมเดล .glb เรนเดอร์ 4 มุม แล้ววัดด้วยวิธีเดียวกัน
-    out/model_measured.json   ขนาดจริงของ mesh (เมตร)
-    out/reference_measured.json  ตัวเลขชุดเดิมที่ผู้ใช้ส่งมา (เก็บไว้เทียบ ไม่ทิ้ง)
+    spec/ref_recheck.json      ภาพอ้างอิง 3 ภาพ (วัดใหม่ ตัดลูกศร/ตัวหนังสือออก)
+    spec/model_rowscan.json    โมเดล .glb เรนเดอร์ 4 มุม แล้ววัดด้วยวิธีเดียวกัน
+    spec/model_measured.json   ขนาดจริงของ mesh (เมตร)
+    spec/reference_measured.json  ตัวเลขชุดเดิมที่ผู้ใช้ส่งมา (เก็บไว้เทียบ ไม่ทิ้ง)
 
   เนื้อหารายงาน
     1) KPI: สูง / กว้างรวม / หัว / ครีบ  — แบบ vs โมเดล vs ต่าง(ซม.)
@@ -28,7 +28,7 @@ import json
 import os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "out")
+OUT = os.path.join(ROOT, "spec")
 H_SPEC = 1.71                 # ความสูงเป้าหมาย (เมตร) ตาม AGENTS.md
 OK_CM, WARN_CM = 2.0, 5.0     # เกณฑ์ตัดสิน: ±2 ซม. ผ่าน / ±5 ซม. เฝ้าดู / เกิน = ต้องแก้
 LEVELS = [round(i * 0.05, 2) for i in range(21)]
@@ -85,7 +85,7 @@ def status_of(delta_cm):
 def build_data():
     ref_new = load("ref_recheck.json")
     if not ref_new:
-        raise SystemExit("[ผิดพลาด] out/ref_recheck.json ว่าง — วัดภาพอ้างอิงใหม่ก่อน")
+        raise SystemExit("[ผิดพลาด] spec/ref_recheck.json ว่าง — วัดภาพอ้างอิงใหม่ก่อน")
     ref_old = load("reference_measured.json")
     model_rs = load("model_rowscan.json")
     model_geo = load("model_measured.json")
@@ -344,7 +344,7 @@ def main():
         nbad=sum(1 for r in rows if r["status"] == "bad" and r["level"] > 0.001),
         nwarn=sum(1 for r in rows if r["status"] == "warn"),
         nok=sum(1 for r in rows if r["status"] == "ok"),
-        ok="%.1f" % OK_CM, warn="%.1f" % WARN_CM,
+        ok="%.1f" % OK_CM, warn="%.1f" % WARN_CM, css=CSS,
     )
     # แทนที่แบบ {{key}} (ไม่ใช้ str.format เพราะ CSS มีปีกกาเยอะ)
     html = TEMPLATE
@@ -367,6 +367,7 @@ def main():
 
 
 TEMPLATE = open(os.path.join(ROOT, "tools", "report_template.html"), encoding="utf-8").read()
+CSS = open(os.path.join(ROOT, "tools", "report.css"), encoding="utf-8").read()
 
 if __name__ == "__main__":
     main()

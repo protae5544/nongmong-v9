@@ -1,6 +1,6 @@
 # agent_log.txt — บันทึกงานรอบ "ปรับปรุงงานวัดขนาดให้ตรงแบบ"
 วันที่: 2026-12-29 · โมเดล: SK_NongMong_V9_fin.glb (อ่านอย่างเดียว ไม่มีการแก้ไข)
-ผลลัพธ์หลัก: turnaround_spec_v2.html + out/turnaround_spec.csv + out/*.json
+ผลลัพธ์หลัก: turnaround_spec_v2.html + spec/turnaround_spec.csv + spec/*.json
 
 ## ปัญหาที่ผู้ใช้แจ้ง
 งานก่อน ๆ ไม่ตรงขนาดกับตัวอย่างที่ส่งมา แม้ตัวอย่างจะมีขนาดกำกับไว้แล้ว
@@ -17,32 +17,32 @@
 
 ## ขั้นตอนที่รัน (คำสั่ง + ผล)
 [ขั้นที่ 1] วัด mesh จริงเป็นเมตร
-  คำสั่ง: python3 tools/measure_glb.py SK_NongMong_V9_fin.glb out/model_measured.json
+  คำสั่ง: python3 tools/measure_glb.py SK_NongMong_V9_fin.glb spec/model_measured.json
   เหตุผล: ต้องรู้ขนาดจริงก่อนจึงจะบอกได้ว่า "ต่างกี่เซนติเมตร"
   ผล: height 1.7253 ม. | width 1.4923 ม. | depth 0.895 ม. | aspect 0.865
        bbox Y = -0.013 .. 1.7123 (ฝ่าเท้าต่ำกว่า Y=0 อยู่ 1.3 ซม.)
        verts 195,745 | tris 43,876
 
 [ขั้นที่ 2] เรนเดอร์ 4 มุม + วัดเงาโมเดลด้วย row-scan (ไม้บรรทัดเดียวกับภาพอ้างอิง)
-  คำสั่ง: python3 tools/render_silhouette.py SK_NongMong_V9_fin.glb out/
+  คำสั่ง: python3 tools/render_silhouette.py SK_NongMong_V9_fin.glb spec/
   เหตุผล: ก่อนหน้านี้โมเดลถูกวัดด้วยวิธี min/max ของจุดยอด แต่ภาพวัดด้วย row-scan
           ตัวเลขสองชุดจึงเทียบกันตรง ๆ ไม่ได้
   ผล: front h_px 488 w_px 422 aspect 0.8648 | left 0.5205 | back 0.8648 | right 0.5205
-       out/model_solid_4views.png (512px x 4 มุม)
+       spec/model_solid_4views.png (512px x 4 มุม)
 
 [ขั้นที่ 3] วัดภาพอ้างอิง 3 ภาพใหม่ ตัดคำอธิบายภาพก่อนวัด
   คำสั่ง: python3 tools/measure_reference_images.py assets/reference/ref_1.jpeg \
-          assets/reference/ref_2.jpeg assets/reference/ref_3.jpeg out/
+          assets/reference/ref_2.jpeg assets/reference/ref_3.jpeg spec/
   เหตุผล: ให้ทั้ง 3 ภาพถูกวัดด้วยกติกาเดียวกัน เพื่อดูว่า "แบบ" ขัดกันเองตรงไหน
   ผล: ภาพ1 aspect 0.8129 (h 1678) | ภาพ2 0.8047 (h 1669) | ภาพ3 0.8125 (h 1664)
        -> กลับมาตรงกันใน 1% (ก่อนแก้ ภาพ3 เพี้ยนเป็น 0.835 เพราะลูกศร/ตัวหนังสือ)
-       out/ref_1_mask.png .. ref_3_mask.png = เงาที่ใช้วัดจริง ตรวจย้อนได้
+       spec/ref_1_mask.png .. ref_3_mask.png = เงาที่ใช้วัดจริง ตรวจย้อนได้
 
 [ขั้นที่ 4] ประกอบรายงาน
   คำสั่ง: python3 tools/build_report.py
   เหตุผล: รวมทุกตัวเลขเป็นการ์ดสรุป + แผนภูมิ + ตาราง 21 ระดับ + รายการแก้
   ผล: turnaround_spec_v2.html (1.18 MB, ฝังภาพครบ เปิดได้แบบออฟไลน์)
-       out/turnaround_spec.csv (21 แถว ใช้สั่งงานได้เลย)
+       spec/turnaround_spec.csv (21 แถว ใช้สั่งงานได้เลย)
 
 [ขั้นที่ 5] ทดสอบ (normal / missing / malformed)
   คำสั่ง: python3 tools/selftest.py
@@ -73,3 +73,33 @@
   tools/run_all.sh                    รันทั้งสายงานครั้งเดียว
   tools/selftest.py                   ทดสอบ 3 กรณี
   assets/reference/ref_1..3.jpeg      ภาพอ้างอิงที่แยกออกมาจากไฟล์ที่ผู้ใช้ส่ง
+
+
+## ภาคผนวก: รอบแก้โมเดล (V9 -> V10) ตามที่ผู้ใช้อนุมัติ
+[ขั้นที่ 6] ปรับจุดยอดตามตัวเลขวัด
+  คำสั่ง: python3 tools/deform_mesh.py SK_NongMong_V9_fin.glb SK_NongMong_V10_fix.glb
+  เหตุผล: ผู้ใช้สั่ง "แก้ mesh ตามตัวเลขเลย" — ต้องไม่ทับต้นฉบับ
+  วิธี: แปลงจุดยอดเป็นพิกัดโลก -> คูณ/ย่อแกน X ตามช่วงความสูง (smoothstep, จุดควบคุม 14 จุด)
+        -> แปลงกลับเป็นพิกัด local -> เขียน GLB ใหม่ (แก้ buffers.byteLength ที่ต้นฉบับระบุผิดให้ถูกด้วย)
+  ผล: ก่อน สูง 1.7253 (Y -0.0130..1.7123) กว้าง 1.4923
+       หลัง สูง 1.7100 (Y 0..1.7100) กว้าง 1.4906 | แก้จุดยอด 28,015 จุด
+       md5 ของ SK_NongMong_V9_fin.glb เท่ากับใน git ทุกไบต์ (ยืนยันว่าไม่ถูกแตะ)
+
+[ขั้นที่ 7] วัดผลซ้ำ
+  คำสั่ง: python3 tools/render_silhouette.py SK_NongMong_V10_fix.glb spec/ v10_
+          python3 tools/build_fix_report.py
+  ผล: ระดับที่เคยคลาดหนัก -> หลังแก้ (ต่างจากเป้า)
+       level 0.10  ชายกระโปรง  +12.9 -> +1.3 ซม.
+       level 0.15  ชายกระโปรง  +12.3 -> +1.0 ซม.
+       level 0.60  หัว         +14.4 -> +2.2 ซม.
+       level 0.65  หัว         +15.0 -> +1.4 ซม.
+       level 0.70  หัว         +10.9 -> -0.3 ซม.
+       level 0.75  หัว         +11.7 -> +0.5 ซม.
+       level 0.80  หัว          +9.3 -> +2.6 ซม.
+       level 0.90  ครีบ        -18.0 -> -0.2 ซม.
+       level 0.95  ครีบ         -5.4 -> +1.0 ซม.
+       ความสูงรวม 1.7253 -> 1.7100 ม. · ฝ่าเท้า Y = 0
+  เหลือ: level 0.28-0.38 (+31..+33 ซม.) และ 0.45-0.55 (-10..-35 ซม.)
+         = ช่วงที่ความกว้างมาจากแขน/ตะกร้า/หาง และจากท่ายกแขนของแบบ (ไม่ใช่ขนาดตัว)
+         หมายเหตุ: ระดับ 0.00 ยังใช้ตัดสินไม่ได้ (แถวล่างสุดของภาพอ้างอิงเป็นฝ่าเท้าคนละข้าง)
+  ไฟล์: turnaround_spec_v10.html · spec/turnaround_spec_v10.csv · spec/v10_model_solid_4views.png

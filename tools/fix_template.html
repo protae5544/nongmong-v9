@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ผลแก้โมเดล V9 → V10 — วัดซ้ำด้วยไม้บรรทัดเดิม</title>
+<style>
+{{css}}
+/* เพิ่มเฉพาะรายงานนี้ */
+.stat{display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:#fdfdfb}
+.stat b{font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--dim)}
+.stat.ok{background:var(--okbg);border-color:#cfe6d4}
+.stat.bad{background:var(--badbg);border-color:#f3cfcb}
+.stat.pose{background:#f0eef2;border-color:#ddd8e4}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:6px 0 4px}
+.v9Line{fill:none;stroke:#9aa7a2;stroke-width:2;stroke-dasharray:5 4}
+.v10Line{fill:none;stroke:#c2410c;stroke-width:2.8}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.compare figure img{width:100%;border-radius:12px;border:1px solid var(--line);background:#222}
+@media (max-width:720px){.compare{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <span class="eyebrow">ผลการแก้ · V9 → V10</span>
+  <h1>แก้สัดส่วนตามตารางวัด แล้ววัดซ้ำด้วยไม้บรรทัดเดิม</h1>
+  <p class="lede">ไฟล์ใหม่ <b>SK_NongMong_V10_fix.glb</b> — ต้นฉบับ <b>SK_NongMong_V9_fin.glb</b> ไม่ถูกแตะแม้ไบต์เดียว
+  การแก้ทำแบบมีช่วงต่อเนื่องตามความสูง (ไม่ตัดแปะเป็นท่อน) แล้ววัดผลด้วยสคริปต์เดียวกับที่วัดแบบ</p>
+  <div class="meta">
+    <span class="chip">สูง {{h9}} → <b>{{h10}}</b> ม.</span>
+    <span class="chip">กว้าง {{w9}} → <b>{{w10}}</b> ม.</span>
+    <span class="chip">ลึก {{d9}} → {{d10}} ม. (ไม่ได้แก้)</span>
+    <span class="chip">แก้แล้วตรงเป้า {{nfix}} / {{nrows}} ระดับ</span>
+  </div>
+</header>
+
+<nav class="toc"><ul>
+  <li><a href="#score">ผลรวม</a></li>
+  <li><a href="#kpi">ตัวเลขก่อน/หลัง</a></li>
+  <li><a href="#chart">กราฟเทียบ</a></li>
+  <li><a href="#table">ตาราง 21 ระดับ</a></li>
+  <li><a href="#render">เรนเดอร์ก่อน/หลัง</a></li>
+  <li><a href="#left">สิ่งที่ยังเหลือ</a></li>
+</ul></nav>
+
+<section id="score">
+  <h2>1 · ผลรวม</h2>
+  <div class="stats">{{chips}}</div>
+  <div class="callout key">
+    <b>สิ่งที่แก้:</b> ① ย่อความสูงเป็น 1.710 ม. และยกขึ้นให้ฝ่าเท้าอยู่ที่ Y = 0 &nbsp;
+    ② รัดชายกระโปรง/ข้อเท้า (level 0.10–0.20) &nbsp; ③ ลดความกว้างหัว (level 0.58–0.82) &nbsp;
+    ④ ขยายครีบ/หนามบนหัวให้เป็นแผงกว้าง (level 0.87–0.97)
+  </div>
+  <div class="callout tip">
+    <b>ไม่แตะ:</b> ช่วงอก/ไหล่ (level 0.28–0.58) เพราะความกว้างช่วงนั้นมาจากท่าทางแขน
+    (แบบยกแขน โมเดลถือของ) ไม่ใช่ขนาดตัว — ถ้าไปรัดตามจะทำให้ตัวผอมผิดแบบ
+    และไม่แตะความลึก (แกน Z) เพราะยังไม่มีภาพด้านข้างมายืนยัน
+  </div>
+</section>
+
+<section id="kpi">
+  <h2>2 · ตัวเลขก่อน / หลัง</h2>
+  <div class="kpis">{{kpi}}</div>
+</section>
+
+<section id="chart">
+  <h2>3 · กราฟเทียบ เป้า / V9 / V10</h2>
+  <p class="dim">เส้นฟ้า = เป้าจากภาพอ้างอิง (มัธยฐาน 3 ภาพ) · เส้นเทาประ = V9 · เส้นส้ม = V10</p>
+  {{chart}}
+  <div class="legend">
+    <span><i style="border-color:#0e7490"></i>เป้า (แบบ)</span>
+    <span><i style="border-color:#9aa7a2;border-top-style:dashed"></i>V9 ก่อนแก้</span>
+    <span><i style="border-color:#c2410c"></i>V10 หลังแก้</span>
+  </div>
+</section>
+
+<section id="table">
+  <h2>4 · ตาราง 21 ระดับ</h2>
+  <p class="dim">ต่าง = โมเดล ลบ เป้า (ซม.) · ช่วงที่ขึ้น “ขึ้นกับท่า” คือช่วงที่วัดเทียบกันตรง ๆ ไม่ได้เพราะคนละท่า</p>
+  <div class="tablewrap">
+    <table class="tbl"><thead><tr>
+      <th>level</th><th>เป้า (ม.)</th><th>V9 (ม.)</th><th>V10 (ม.)</th>
+      <th>ต่าง V9 (ซม.)</th><th>ต่าง V10 (ซม.)</th><th>สถานะ V10</th><th>บริเวณ</th>
+    </tr></thead><tbody>{{table}}</tbody></table>
+  </div>
+  <p style="margin-top:14px">
+    <button onclick="dl('turnaround_spec_v10.csv','text/csv;charset=utf-8',CSV)">ดาวน์โหลด CSV</button>
+  </p>
+</section>
+
+<section id="render">
+  <h2>5 · เรนเดอร์ก่อน / หลัง (mesh จริง 4 มุม)</h2>
+  <div class="compare">
+    <figure><figcaption><b>V9 ก่อนแก้</b> — หัวป่อง ครีบเป็นเข็มเดียว</figcaption>
+      <img alt="V9 4 มุม" src="data:image/png;base64,{{v9_4v}}"></figure>
+    <figure><figcaption><b>V10 หลังแก้</b> — หัวแคบลงตามแบบ ครีบเป็นแผงกว้าง</figcaption>
+      <img alt="V10 4 มุม" src="data:image/png;base64,{{v10_4v}}"></figure>
+  </div>
+</section>
+
+<section id="left">
+  <h2>6 · สิ่งที่ยังเหลือ (บอกตรง ๆ)</h2>
+  {{remaining}}
+  <ul class="tight" style="margin-top:14px">
+    <li><b>ครีบ:</b> ตอนนี้ “กว้างได้ขนาด” แล้ว แต่ยังเป็นแผงเรียบ ไม่ใช่แผงหนามหลายยอดเหมือนแบบ —
+        การยืด/รัดด้วยสคริปต์ทำได้แค่ขนาด จะได้หน้าตาเหมือนแบบต้องปั้นหนามเพิ่ม</li>
+    <li><b>ท่าทาง:</b> ช่วงอก–ไหล่ยังต่างจากแบบเพราะคนละท่า ถ้าอยากปิดช่องนี้ต้องเรนเดอร์ท่ายกแขนแล้ววัดซ้ำ (สคริปต์พร้อมใช้)</li>
+    <li><b>ของในมือ:</b> ตะกร้า/หม้อที่มือขวาของโมเดลไม่มีในแบบ และเป็นตัวดันความกว้างรวมให้เกิน (level 0.28–0.35)</li>
+    <li><b>ความลึก:</b> ยังเทียบกับแบบไม่ได้ (ตัวอย่างเป็นมุมหน้าทั้ง 3 ภาพ) — ต้องมีภาพด้านข้างหรืออนุญาตให้ติดตั้งตัวอ่าน PDF เพื่อดึง 9 มุมมองจากไฟล์ในโปรเจกต์</li>
+    <li><b>ผิว/UV:</b> การยืดรัดจุดยอดทำให้ UV ยืดตามเล็กน้อย (ช่วงหัว ~15%) — ถ้าต้องใช้ texture ละเอียดค่อยปรับ UV ทีหลัง</li>
+  </ul>
+</section>
+
+<footer>วัดด้วย tools/render_silhouette.py + tools/lib_silhouette.py ชุดเดียวกับรายงาน v2 · สร้างด้วย tools/build_fix_report.py</footer>
+</div>
+
+<script>
+const CSV = `{{csv}}`;
+function dl(name, mime, text){
+  const blob = new Blob(["\ufeff" + text], {type: mime});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1500);
+}
+</script>
+</body>
+</html>

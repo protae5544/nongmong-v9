@@ -7,11 +7,11 @@ render_silhouette.py — เรนเดอร์เงา (silhouette) + ภา
 ทำอะไร
   1) อ่าน GLB (ใช้ตัวอ่านชุดเดียวกับ tools/measure_glb.py) -> จุดยอดโลก (เมตร) + สามเหลี่ยม
   2) ฉายภาพออร์โธกราฟิก 4 มุม: front (X,Y), side (Z,Y), back, top (X,Z)
-     - เขียนภาพเงาขาวดำ 512px  ->  out/silhouette_<view>.png
+     - เขียนภาพเงาขาวดำ 512px  ->  spec/silhouette_<view>.png
      - เขียนภาพ solid แบบ flat shade + z-buffer -> ใช้ทำ preview
   3) วัด profile จากภาพเงา front ด้วยวิธี row-scan (runs/left/right/cx/fill)
      เหมือนที่ใช้วัดภาพอ้างอิงทุกประการ -> เทียบเลขกันได้ตรง ๆ
-  4) รวม 4 มุมเป็นภาพเดียว out/model_solid_4views.png (ตามกฎ 재รนเดอร์ตรวจ 4 มุม)
+  4) รวม 4 มุมเป็นภาพเดียว spec/model_solid_4views.png (ตามกฎ 재รนเดอร์ตรวจ 4 มุม)
 
 ทำไมต้องทำแบบนี้
   ภาพอ้างอิงทั้ง 3 ภาพเป็นมุมหน้า วัดด้วย row-scan บนเงา
@@ -23,7 +23,7 @@ render_silhouette.py — เรนเดอร์เงา (silhouette) + ภา
   - ไม่แตะไฟล์ต้นฉบับ, RAM ต่ำ (ภาพ 512px + จุดยอด 2 แสนจุด)
 
 ใช้
-  python3 tools/render_silhouette.py SK_NongMong_V9_fin.glb out/
+  python3 tools/render_silhouette.py SK_NongMong_V9_fin.glb spec/
 """
 
 import json
@@ -157,7 +157,8 @@ def render(verts, faces, view, res=RES):
 
 def main():
     src = sys.argv[1] if len(sys.argv) > 1 else "SK_NongMong_V9_fin.glb"
-    outdir = sys.argv[2] if len(sys.argv) > 2 else "out"
+    outdir = sys.argv[2] if len(sys.argv) > 2 else "spec"
+    prefix = sys.argv[3] if len(sys.argv) > 3 else ""   # เติมหน้าชื่อไฟล์ เช่น v10_ (กันทับผลเวอร์ชันก่อน)
     os.makedirs(outdir, exist_ok=True)
     verts, faces = load_geometry(src)
     print("verts", len(verts), "faces", len(faces))
@@ -166,7 +167,7 @@ def main():
     tiles, report = [], {}
     for v in views:
         mask, rgb, scale, ox, oy = render(verts, faces, v)
-        write_png(os.path.join(outdir, "silhouette_%s.png" % v), RES, RES, rgb)
+        write_png(os.path.join(outdir, "%ssilhouette_%s.png" % (prefix, v)), RES, RES, rgb)
         rs = rowscan(mask, RES, RES)
         report[v] = rs
         tiles.append(rgb)
@@ -182,11 +183,11 @@ def main():
             s = y * RES * 3
             d = (y * W + x0) * 3
             combined[d:d + RES * 3] = t[s:s + RES * 3]
-    write_png(os.path.join(outdir, "model_solid_4views.png"), W, RES, combined)
+    write_png(os.path.join(outdir, "%smodel_solid_4views.png" % prefix), W, RES, combined)
 
-    with open(os.path.join(outdir, "model_rowscan.json"), "w", encoding="utf-8") as f:
+    with open(os.path.join(outdir, "%smodel_rowscan.json" % prefix), "w", encoding="utf-8") as f:
         json.dump(report, f, ensure_ascii=False, indent=1)
-    print("saved", os.path.join(outdir, "model_solid_4views.png"))
+    print("saved", os.path.join(outdir, "%smodel_solid_4views.png" % prefix))
 
 
 if __name__ == "__main__":
