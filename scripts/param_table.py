@@ -69,43 +69,39 @@ add("shin_L", dict(type="taper", a=[0.170, 0.175, 0.015], b=[0.175, 0.080, 0.030
 add("foot_L", dict(type="ellipsoid", c=[0.175, 0.045, 0.060], r=[0.100, 0.045, 0.150]), 0.04,
     "เท้าแบนติดพื้น (นิ้วจะเพิ่มขั้น Prompt 6)", "leg")
 
-# ============================================================ หาง: เกลียวในระนาบ YZ
-# p(θ) = C + r(θ)·[cosθ·(+Z) + sinθ·(−Y)]  → ออกจากก้นไปด้านหลัง แล้วม้วนขึ้น
-SPIRAL_C = np.array([0.0, 0.440, -0.560])
-SPIRAL_R0, SPIRAL_R1 = 0.245, 0.030
-THETA_MAX = math.radians(400)
-TUBE_R0, TUBE_R1 = 0.095, 0.022
-U = np.array([0.0, 0.0, 1.0])       # ทิศ +Z
-V = np.array([0.0, -1.0, 0.0])      # ทิศ −Y (ลง)
+# ============================================================ หาง: ตรงตามแกน −Z (เตรียมใส่กระดูก)
+# เหตุผล: ต้อง rig ด้วย bone chain ถึงปลายหาง (ขยับซ้าย-ขวา/ขึ้น-ลง/ม้วน)
+#         หางที่ม้วนค้างไว้ใน mesh จะ skin ยากและบิดเพี้ยน → ทำตรงไว้ก่อน แล้วให้กระดูกม้วนเอา
+TAIL_Y = 0.420                 # แกนหางอยู่ระดับก้น
+TAIL_Z0 = -0.285               # โคน (ติดหลังลำตัว)
+TAIL_LEN = 0.900               # 55 ยูนิต × 0.0171 ≈ 0.94 → ใช้ 0.90 ให้เข้าช่วง ±10%
+TUBE_R0, TUBE_R1 = 0.108, 0.030
 
 
-def spiral_point(theta, r_scale=1.0):
-    t = theta / THETA_MAX
-    rr = (SPIRAL_R0 + (SPIRAL_R1 - SPIRAL_R0) * t) * r_scale
-    out = math.cos(theta) * U + math.sin(theta) * V
-    return SPIRAL_C + rr * out, out, rr
+def tail_point(t):
+    """t=0 โคน → 1 ปลาย (เส้นตรงขนาน −Z)"""
+    return np.array([0.0, TAIL_Y, TAIL_Z0 - TAIL_LEN * t])
 
 
 N_TAIL = 9
 nodes, radii = [], []
 for i in range(N_TAIL):
-    th = THETA_MAX * i / (N_TAIL - 1)
-    p, out, rr = spiral_point(th)
-    nodes.append(p)
-    radii.append(TUBE_R0 + (TUBE_R1 - TUBE_R0) * (i / (N_TAIL - 1)))
+    t = i / (N_TAIL - 1)
+    nodes.append(tail_point(t))
+    radii.append(TUBE_R0 + (TUBE_R1 - TUBE_R0) * t)
 nodes = np.array(nodes)
 radii = np.array(radii)
-print("หาง (เกลียว): เริ่ม", np.round(nodes[0], 3), "→ ปลาย", np.round(nodes[-1], 3))
+print("หาง (ตรง −Z): เริ่ม", np.round(nodes[0], 3), "→ ปลาย", np.round(nodes[-1], 3))
 
-add("tail_root", dict(type="taper", a=[0.0, 0.430, -0.285], b=np.round(nodes[0], 4).tolist(),
+add("tail_root", dict(type="taper", a=[0.0, TAIL_Y, -0.230], b=np.round(nodes[0], 4).tolist(),
                       r1=0.115, r2=round(float(radii[0]), 4)), 0.09,
-    "เริ่มที่กลางหลัง X=0 ด้าน -Z ระดับก้น → โคนหาง", "tail")
+    "โคนหาง: กลางหลัง X=0 ระดบก้น → ต่อหางตรง", "tail")
 for i in range(8):
     add(f"tail_{i+1:02d}", dict(type="taper", a=np.round(nodes[i], 4).tolist(),
                                 b=np.round(nodes[i + 1], 4).tolist(),
                                 r1=round(float(radii[i]), 4), r2=round(float(radii[i + 1]), 4)),
         0.05 if i < 6 else 0.03,
-        f"เกลียวหางท่อน {i+1}/8 (θ={math.degrees(THETA_MAX*i/8):.0f}–{math.degrees(THETA_MAX*(i+1)/8):.0f}°)",
+        f"หางตรงท่อน {i+1}/8 (t={i/8:.2f}–{(i+1)/8:.2f}) — bone chain เกาะได้",
         "tail")
 
 # ============================================================ สันต่อเนื่อง (หัว→ท้ายทอย→หลัง→โคนหาง→ปลายหาง)
@@ -126,11 +122,10 @@ print("สันช่วงตัว:", len(CREST_BODY), "จุด, ตัว�
 # 2) ช่วงหาง: ผิวด้านนอกของเกลียว (radial outward) ตลอดความยาวถึงปลาย
 CREST_TAIL = []
 for i in range(41):
-    th = THETA_MAX * 0.02 + (THETA_MAX * 0.97 - THETA_MAX * 0.02) * i / 40
-    p, out, rr = spiral_point(th)
-    t = i / 40
+    t = 0.06 + (0.97 - 0.06) * i / 40
+    p = tail_point(t)
     Rtube = TUBE_R0 + (TUBE_R1 - TUBE_R0) * t
-    CREST_TAIL.append((p + out * (Rtube * 0.92)).tolist())
+    CREST_TAIL.append([0.0, float(p[1] + Rtube * 0.92), float(p[2])])
 
 CREST = np.array(CREST_BODY + CREST_TAIL, float)
 # resample ตามความยาว → แบ่งเป็นท่อน ๆ ละ ~0.16 m
@@ -210,6 +205,18 @@ for i in range(n_spike):
 
 
 tail_len = float(sum(np.linalg.norm(np.asarray(nodes[i+1])-np.asarray(nodes[i])) for i in range(len(nodes)-1)))
+# ============================================================ ข้อต่อสำหรับใส่กระดูก (rig joints)
+# หางตรง → วาง bone chain ตามแกนได้ตรง ๆ 10 ข้อ (โคน + 9 ท่อน) ถึงปลายหาง
+rig = {
+    "tail": [[0.0, TAIL_Y, -0.230]] + [np.round(n, 4).tolist() for n in nodes],
+    "spine": [[0.0, 0.500, 0.020], [0.0, 0.885, 0.020], [0.0, 1.050, 0.000], [0.0, 1.315, 0.000]],
+    "arm_L": [[0.300, 0.880, 0.030], [0.345, 0.770, 0.105], [0.215, 0.745, 0.255], [0.105, 0.740, 0.300]],
+    "leg_L": [[0.160, 0.290, 0.010], [0.170, 0.175, 0.015], [0.175, 0.080, 0.030], [0.175, 0.020, 0.180]],
+    "note": "หางเป็นเส้นตรง −Z ⇒ bone chain 10 ข้อ ตั้งตรง ขยับซ้าย-ขวา(Y)/ขึ้น-ลง(Z)/ม้วน(X)ได้ตามปกติ",
+}
+json.dump(rig, open("work/rig_joints_draft.json", "w"), indent=1)
+print("ข้อต่อกระดูก: หาง", len(rig["tail"]), "ข้อ → work/rig_joints_draft.json")
+
 json.dump(dict(crest_points=Cpts.tolist(), tail_nodes=nodes.tolist(), tail_radii=radii.tolist()),
           open("work/ridge_path_draft.json", "w"), indent=1)
 
