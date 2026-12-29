@@ -1,0 +1,9 @@
+*.pyc
+.venv/
+__pycache__/
+renders/*.png
+work/*.glb
+work/*.npz
+work/*.obj
+work/*.ply
+work/watchdog.log

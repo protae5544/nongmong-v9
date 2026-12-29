@@ -1,0 +1,26 @@
+{
+ "iou_calibration_passed": {
+  "value": true,
+  "source": "scripts/overlay.py --selftest",
+  "input_sha": null,
+  "t": "2026-12-29 14:18:39"
+ },
+ "turnaround_images": {
+  "value": 9,
+  "source": "scripts/measure_9view.py",
+  "input_sha": "daedd394e3d5bf91",
+  "t": "2026-12-29 14:24:13"
+ },
+ "front_closeup_px": {
+  "value": 466,
+  "source": "scripts/measure_9view.py",
+  "input_sha": null,
+  "t": "2026-12-29 14:24:13"
+ },
+ "iou_front": {
+  "value": 0.5287,
+  "source": "scripts/overlay.py",
+  "input_sha": "ebb5e4423cb22e4e",
+  "t": "2026-12-29 14:33:35"
+ }
+}

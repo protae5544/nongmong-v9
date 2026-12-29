@@ -1,0 +1,817 @@
+{
+ "source": "SK_NongMong_V9_fin.glb",
+ "coordinate_system": {
+  "unit": "m",
+  "up": "+Y",
+  "front": "+Z",
+  "back": "-Z",
+  "symmetry": "X=0",
+  "height_m": 1.712,
+  "feet_Y": 0.0,
+  "node_scale": "0.001 (Node0/Node1)"
+ },
+ "prims": {
+  "prim0": {
+   "geom": "Mesh0",
+   "role": "DECAL_UNUSED",
+   "faces": 1242
+  },
+  "prim1": {
+   "geom": "Mesh0_1",
+   "role": "DECAL_UNUSED",
+   "faces": 370
+  },
+  "prim2": {
+   "geom": "Mesh0_2",
+   "role": "DECAL_UNUSED",
+   "faces": 763
+  },
+  "prim3": {
+   "geom": "Mesh0_3",
+   "role": "BODY+CLOTHES+FACE+FINS+PROPS",
+   "shells": 69,
+   "faces": 38575
+  },
+  "prim4": {
+   "geom": "Mesh0_4",
+   "role": "PLATE_WAIST_UNUSED",
+   "faces": 112
+  },
+  "prim5": {
+   "geom": "Mesh0_5",
+   "role": "DEGENERATE_UNUSED",
+   "faces": 78
+  },
+  "prim6": {
+   "geom": "Mesh0_6",
+   "role": "FACE_EYES",
+   "faces": 2688
+  },
+  "TailSpikes": {
+   "geom": "TailSpikes",
+   "role": "FINS_OLD",
+   "faces": 48
+  }
+ },
+ "shells": [
+  {
+   "comp": 0,
+   "faces": 3640,
+   "group": "BODY",
+   "part": "skull",
+   "centroid": [
+    0.0,
+    1.1348,
+    0.0247
+   ]
+  },
+  {
+   "comp": 1,
+   "faces": 2240,
+   "group": "BODY",
+   "part": "tail",
+   "centroid": [
+    0.465,
+    0.3602,
+    -0.0603
+   ]
+  },
+  {
+   "comp": 2,
+   "faces": 2160,
+   "group": "BODY",
+   "part": "torso_upper",
+   "centroid": [
+    -0.0004,
+    0.6868,
+    0.007
+   ]
+  },
+  {
+   "comp": 3,
+   "faces": 2000,
+   "group": "BODY",
+   "part": "torso_lower",
+   "centroid": [
+    0.0001,
+    0.5368,
+    0.05
+   ]
+  },
+  {
+   "comp": 4,
+   "faces": 2000,
+   "group": "BODY",
+   "part": "snout",
+   "centroid": [
+    0.0,
+    0.9937,
+    0.2216
+   ]
+  },
+  {
+   "comp": 5,
+   "faces": 1344,
+   "group": "BODY",
+   "part": "skull",
+   "centroid": [
+    0.0,
+    1.2863,
+    -0.1134
+   ]
+  },
+  {
+   "comp": 6,
+   "faces": 1216,
+   "group": "BODY",
+   "part": "gular",
+   "centroid": [
+    0.0,
+    0.9213,
+    0.1686
+   ]
+  },
+  {
+   "comp": 7,
+   "faces": 1140,
+   "group": "PROPS",
+   "part": "props",
+   "centroid": [
+    -0.076,
+    0.4541,
+    0.332
+   ]
+  },
+  {
+   "comp": 8,
+   "faces": 1140,
+   "group": "FACE",
+   "part": "eye_R",
+   "centroid": [
+    -0.224,
+    1.2033,
+    0.3419
+   ]
+  },
+  {
+   "comp": 9,
+   "faces": 1140,
+   "group": "FACE",
+   "part": "eye_L",
+   "centroid": [
+    0.224,
+    1.2033,
+    0.3419
+   ]
+  },
+  {
+   "comp": 10,
+   "faces": 1064,
+   "group": "PROPS",
+   "part": "props",
+   "centroid": [
+    0.415,
+    0.345,
+    0.175
+   ]
+  },
+  {
+   "comp": 11,
+   "faces": 884,
+   "group": "BODY",
+   "part": "cheek_R",
+   "centroid": [
+    -0.3865,
+    1.0359,
+    0.2426
+   ]
+  },
+  {
+   "comp": 12,
+   "faces": 884,
+   "group": "BODY",
+   "part": "cheek_L",
+   "centroid": [
+    0.3865,
+    1.0359,
+    0.2426
+   ]
+  },
+  {
+   "comp": 13,
+   "faces": 780,
+   "group": "BODY",
+   "part": "foot_R",
+   "centroid": [
+    -0.205,
+    0.048,
+    0.125
+   ]
+  },
+  {
+   "comp": 14,
+   "faces": 780,
+   "group": "BODY",
+   "part": "foot_L",
+   "centroid": [
+    0.205,
+    0.048,
+    0.125
+   ]
+  },
+  {
+   "comp": 15,
+   "faces": 768,
+   "group": "CLOTHES",
+   "part": "longyi_hem",
+   "centroid": [
+    0.0003,
+    0.3206,
+    0.0006
+   ]
+  },
+  {
+   "comp": 16,
+   "faces": 709,
+   "group": "FACE",
+   "part": "mouth",
+   "centroid": [
+    -0.0,
+    0.9048,
+    0.365
+   ]
+  },
+  {
+   "comp": 17,
+   "faces": 572,
+   "group": "BODY",
+   "part": "shin_R",
+   "centroid": [
+    -0.185,
+    0.175,
+    0.025
+   ]
+  },
+  {
+   "comp": 18,
+   "faces": 572,
+   "group": "BODY",
+   "part": "shin_L",
+   "centroid": [
+    0.185,
+    0.175,
+    0.025
+   ]
+  },
+  {
+   "comp": 19,
+   "faces": 572,
+   "group": "BODY",
+   "part": "hand_R",
+   "centroid": [
+    -0.565,
+    0.5556,
+    0.1082
+   ]
+  },
+  {
+   "comp": 20,
+   "faces": 572,
+   "group": "BODY",
+   "part": "hand_L",
+   "centroid": [
+    0.565,
+    0.5553,
+    0.1083
+   ]
+  },
+  {
+   "comp": 21,
+   "faces": 534,
+   "group": "FINS",
+   "part": "fin_head",
+   "centroid": [
+    0.0424,
+    1.5486,
+    0.0175
+   ]
+  },
+  {
+   "comp": 22,
+   "faces": 528,
+   "group": "PROPS",
+   "part": "props",
+   "centroid": [
+    0.415,
+    0.43,
+    0.175
+   ]
+  },
+  {
+   "comp": 23,
+   "faces": 524,
+   "group": "FINS",
+   "part": "fin_head",
+   "centroid": [
+    -0.0484,
+    1.5121,
+    0.0734
+   ]
+  },
+  {
+   "comp": 24,
+   "faces": 464,
+   "group": "CLOTHES",
+   "part": "collar",
+   "centroid": [
+    -0.0,
+    0.9878,
+    0.4127
+   ]
+  },
+  {
+   "comp": 25,
+   "faces": 464,
+   "group": "CLOTHES",
+   "part": "collar",
+   "centroid": [
+    0.0,
+    0.881,
+    0.3248
+   ]
+  },
+  {
+   "comp": 26,
+   "faces": 440,
+   "group": "UNASSIGNED",
+   "part": "?",
+   "centroid": [
+    -0.4548,
+    0.6747,
+    0.0403
+   ]
+  },
+  {
+   "comp": 27,
+   "faces": 440,
+   "group": "UNASSIGNED",
+   "part": "?",
+   "centroid": [
+    0.4552,
+    0.6748,
+    0.0382
+   ]
+  },
+  {
+   "comp": 28,
+   "faces": 404,
+   "group": "FINS",
+   "part": "fin_head",
+   "centroid": [
+    0.097,
+    1.4709,
+    -0.1322
+   ]
+  },
+  {
+   "comp": 29,
+   "faces": 396,
+   "group": "PROPS",
+   "part": "props",
+   "centroid": [
+    -0.0766,
+    0.4539,
+    0.3415
+   ]
+  },
+  {
+   "comp": 30,
+   "faces": 396,
+   "group": "PROPS",
+   "part": "props",
+   "centroid": [
+    -0.0259,
+    0.4533,
+    0.345
+   ]
+  },
+  {
+   "comp": 31,
+   "faces": 396,
+   "group": "PROPS",
+   "part": "props",
+   "centroid": [
+    0.0358,
+    0.4534,
+    0.3468
+   ]
+  },
+  {
+   "comp": 32,
+   "faces": 360,
+   "group": "BODY",
+   "part": "deltoid_R",
+   "centroid": [
+    -0.315,
+    0.7894,
+    0.0058
+   ]
+  },
+  {
+   "comp": 33,
+   "faces": 360,
+   "group": "BODY",
+   "part": "arm_R",
+   "centroid": [
+    -0.4548,
+    0.6743,
+    0.0396
+   ]
+  },
+  {
+   "comp": 34,
+   "faces": 360,
+   "group": "BODY",
+   "part": "deltoid_L",
+   "centroid": [
+    0.315,
+    0.7897,
+    0.0055
+   ]
+  },
+  {
+   "comp": 35,
+   "faces": 360,
+   "group": "BODY",
+   "part": "arm_L",
+   "centroid": [
+    0.4553,
+    0.6744,
+    0.038
+   ]
+  },
+  {
+   "comp": 36,
+   "faces": 351,
+   "group": "CLOTHES",
+   "part": "collar",
+   "centroid": [
+    0.0,
+    0.878,
+    0.3668
+   ]
+  },
+  {
+   "comp": 37,
+   "faces": 324,
+   "group": "BODY",
+   "part": "shin_L",
+   "centroid": [
+    -0.18,
+    0.24,
+    0.01
+   ]
+  },
+  {
+   "comp": 38,
+   "faces": 324,
+   "group": "BODY",
+   "part": "shin_L",
+   "centroid": [
+    -0.2,
+    0.12,
+    0.045
+   ]
+  },
+  {
+   "comp": 39,
+   "faces": 324,
+   "group": "BODY",
+   "part": "shin_R",
+   "centroid": [
+    0.18,
+    0.24,
+    0.0099
+   ]
+  },
+  {
+   "comp": 40,
+   "faces": 324,
+   "group": "BODY",
+   "part": "forearm_L",
+   "centroid": [
+    0.2,
+    0.12,
+    0.045
+   ]
+  },
+  {
+   "comp": 41,
+   "faces": 324,
+   "group": "BODY",
+   "part": "forearm_R",
+   "centroid": [
+    -0.4549,
+    0.6745,
+    0.0389
+   ]
+  },
+  {
+   "comp": 42,
+   "faces": 324,
+   "group": "BODY",
+   "part": "forearm_R",
+   "centroid": [
+    -0.5449,
+    0.576,
+    0.0888
+   ]
+  },
+  {
+   "comp": 43,
+   "faces": 324,
+   "group": "BODY",
+   "part": "forearm_L",
+   "centroid": [
+    0.4551,
+    0.6747,
+    0.0374
+   ]
+  },
+  {
+   "comp": 44,
+   "faces": 324,
+   "group": "BODY",
+   "part": "forearm_L",
+   "centroid": [
+    0.545,
+    0.5755,
+    0.0884
+   ]
+  },
+  {
+   "comp": 45,
+   "faces": 288,
+   "group": "BODY",
+   "part": "forearm_R",
+   "centroid": [
+    -0.2,
+    0.12,
+    0.045
+   ]
+  },
+  {
+   "comp": 46,
+   "faces": 288,
+   "group": "BODY",
+   "part": "shin_R",
+   "centroid": [
+    -0.205,
+    0.065,
+    0.075
+   ]
+  },
+  {
+   "comp": 47,
+   "faces": 288,
+   "group": "BODY",
+   "part": "shin_R",
+   "centroid": [
+    0.2,
+    0.12,
+    0.045
+   ]
+  },
+  {
+   "comp": 48,
+   "faces": 288,
+   "group": "BODY",
+   "part": "shin_L",
+   "centroid": [
+    0.205,
+    0.065,
+    0.075
+   ]
+  },
+  {
+   "comp": 49,
+   "faces": 254,
+   "group": "FINS",
+   "part": "ridge_old",
+   "centroid": [
+    0.4659,
+    0.5327,
+    -0.0566
+   ]
+  },
+  {
+   "comp": 50,
+   "faces": 220,
+   "group": "FINS",
+   "part": "ridge_old",
+   "centroid": [
+    0.0106,
+    1.0597,
+    -0.2824
+   ]
+  },
+  {
+   "comp": 51,
+   "faces": 192,
+   "group": "CLOTHES",
+   "part": "waistband",
+   "centroid": [
+    0.0013,
+    0.4641,
+    0.0046
+   ]
+  },
+  {
+   "comp": 52,
+   "faces": 192,
+   "group": "CLOTHES",
+   "part": "waistband",
+   "centroid": [
+    0.0012,
+    0.4777,
+    0.0064
+   ]
+  },
+  {
+   "comp": 53,
+   "faces": 164,
+   "group": "CLOTHES",
+   "part": "sleeve",
+   "centroid": [
+    -0.3049,
+    0.6909,
+    0.245
+   ]
+  },
+  {
+   "comp": 54,
+   "faces": 164,
+   "group": "CLOTHES",
+   "part": "sleeve",
+   "centroid": [
+    0.3168,
+    0.683,
+    0.2548
+   ]
+  },
+  {
+   "comp": 55,
+   "faces": 112,
+   "group": "CLOTHES",
+   "part": "waistband",
+   "centroid": [
+    0.0,
+    0.886,
+    0.005
+   ]
+  },
+  {
+   "comp": 56,
+   "faces": 80,
+   "group": "BODY",
+   "part": "bits",
+   "centroid": [
+    -0.2024,
+    0.1115,
+    0.057
+   ]
+  },
+  {
+   "comp": 57,
+   "faces": 80,
+   "group": "BODY",
+   "part": "bits",
+   "centroid": [
+    0.2024,
+    0.1115,
+    0.057
+   ]
+  },
+  {
+   "comp": 58,
+   "faces": 76,
+   "group": "CLOTHES",
+   "part": "collar",
+   "centroid": [
+    -0.135,
+    0.3033,
+    0.3477
+   ]
+  },
+  {
+   "comp": 59,
+   "faces": 76,
+   "group": "CLOTHES",
+   "part": "collar",
+   "centroid": [
+    0.0054,
+    0.3027,
+    0.3488
+   ]
+  },
+  {
+   "comp": 60,
+   "faces": 40,
+   "group": "CLOTHES",
+   "part": "straps",
+   "centroid": [
+    -0.3846,
+    0.7317,
+    0.0232
+   ]
+  },
+  {
+   "comp": 61,
+   "faces": 40,
+   "group": "CLOTHES",
+   "part": "straps",
+   "centroid": [
+    0.3859,
+    0.7313,
+    0.0219
+   ]
+  },
+  {
+   "comp": 62,
+   "faces": 36,
+   "group": "BODY",
+   "part": "foot_L",
+   "centroid": [
+    -0.19,
+    0.18,
+    0.0275
+   ]
+  },
+  {
+   "comp": 63,
+   "faces": 36,
+   "group": "BODY",
+   "part": "foot_R",
+   "centroid": [
+    0.19,
+    0.18,
+    0.0275
+   ]
+  },
+  {
+   "comp": 64,
+   "faces": 36,
+   "group": "BODY",
+   "part": "bits",
+   "centroid": [
+    -0.5002,
+    0.6254,
+    0.0644
+   ]
+  },
+  {
+   "comp": 65,
+   "faces": 36,
+   "group": "BODY",
+   "part": "bits",
+   "centroid": [
+    0.5002,
+    0.6252,
+    0.0633
+   ]
+  },
+  {
+   "comp": 66,
+   "faces": 32,
+   "group": "BODY",
+   "part": "foot_L",
+   "centroid": [
+    -0.2025,
+    0.0925,
+    0.06
+   ]
+  },
+  {
+   "comp": 67,
+   "faces": 32,
+   "group": "BODY",
+   "part": "foot_R",
+   "centroid": [
+    0.2025,
+    0.0925,
+    0.06
+   ]
+  },
+  {
+   "comp": 68,
+   "faces": 1,
+   "group": "BODY",
+   "part": "bits",
+   "centroid": [
+    0.0067,
+    1.4799,
+    0.0625
+   ]
+  }
+ ]
+}
