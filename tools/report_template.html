@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ขนาดตรงแบบ — NongMong V9 vs ภาพอ้างอิง 3 ภาพ</title>
+<style>
+:root{
+  --paper:#f4f3ee; --card:#fff; --ink:#16211e; --dim:#6b7a76; --line:#e2ded2;
+  --ok:#15803d; --okbg:#eaf6ec; --warn:#b45309; --warnbg:#fdf3e3; --bad:#b3261e; --badbg:#fdecea;
+  --accent:#0e7490; --model:#c2410c; --shadow:0 1px 2px rgba(20,35,30,.06),0 8px 24px rgba(20,35,30,.06);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:"Noto Sans Thai","IBM Plex Sans Thai","Sarabun",system-ui,-apple-system,"Segoe UI",sans-serif;
+  line-height:1.62;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px 80px}
+h1{font-size:clamp(24px,3.4vw,34px);line-height:1.28;margin:0 0 10px;letter-spacing:-.01em}
+h2{font-size:clamp(18px,2.2vw,23px);margin:0 0 6px}
+h3{font-size:16px;margin:22px 0 8px}
+p{margin:0 0 12px}
+a{color:var(--accent)}
+.dim{color:var(--dim)}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+
+/* ── หัวเรื่อง ── */
+header.top{padding:44px 0 8px}
+.eyebrow{display:inline-flex;gap:8px;align-items:center;font-size:12.5px;font-weight:700;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--accent);
+  background:#e6f2f4;border:1px solid #cfe6ea;padding:5px 11px;border-radius:999px}
+.lede{font-size:17px;max-width:74ch;color:#2b3a36}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{font-size:13px;background:#fff;border:1px solid var(--line);padding:5px 10px;border-radius:999px;box-shadow:var(--shadow)}
+
+/* ── nav ── */
+nav.toc{position:sticky;top:0;z-index:20;background:rgba(244,243,238,.92);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);margin:18px 0 0}
+nav.toc ul{display:flex;gap:4px;list-style:none;margin:0;padding:8px 0;overflow-x:auto}
+nav.toc a{font-size:13.5px;color:#33443f;text-decoration:none;padding:6px 10px;border-radius:8px;white-space:nowrap}
+nav.toc a:hover{background:#e9e7de;color:var(--ink)}
+section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px 26px 22px;
+  margin:20px 0;box-shadow:var(--shadow)}
+section>h2+p{margin-top:2px}
+
+/* ── KPI ── */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:16px 0 4px}
+.kpi{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:#fdfdfb}
+.kpi.ok{background:var(--okbg);border-color:#cfe6d4}
+.kpi.warn{background:var(--warnbg);border-color:#f0dcbc}
+.kpi.bad{background:var(--badbg);border-color:#f3cfcb}
+.kpi-h{font-weight:700;font-size:13.5px;margin-bottom:8px}
+.kpi-row{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.kpi-k{color:var(--dim)}
+.kpi-v{font-weight:600;font-variant-numeric:tabular-nums}
+.kpi-d{font-size:19px;font-weight:800;margin-top:8px;font-variant-numeric:tabular-nums}
+.kpi-n{font-size:12.5px;color:var(--dim);margin-top:4px}
+
+.badge{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;
+  border:1px solid transparent;vertical-align:1px}
+.badge.ok{background:#dff1e2;color:#166534;border-color:#bfe3c7}
+.badge.warn{background:#fbe8cb;color:#8a4b06;border-color:#f0d5aa}
+.badge.na{background:#eceade;color:#5b6a65;border-color:#dcd7c6}
+.badge.bad{background:#fadad6;color:#94140d;border-color:#f0c0ba}
+
+/* ── ตาราง ── */
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:14px;max-height:640px}
+table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
+table.tbl th{position:sticky;top:0;background:#f0efe8;text-align:right;font-size:12px;
+  letter-spacing:.02em;color:#3d4c48;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:2}
+table.tbl th:first-child,table.tbl th:last-child{text-align:left}
+table.tbl td{padding:7px 10px;border-bottom:1px solid #f0eee6;text-align:right;white-space:nowrap}
+table.tbl td:first-child,table.tbl td:last-child{text-align:left}
+table.tbl td.num{font-variant-numeric:tabular-nums}
+table.tbl td.strong{font-weight:700}
+table.tbl tr:hover td{background:#fbfaf5}
+tr.st-bad td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
+tr.st-warn td:first-child{box-shadow:inset 3px 0 0 #d99a2b}
+tr.st-ok td:first-child{box-shadow:inset 3px 0 0 #64b47a}
+tr.st-na td{color:#8d9a95}
+.pos{color:#9a3412;font-weight:600}
+.neg{color:#1d4ed8;font-weight:600}
+
+/* ── แผนภูมิ ── */
+.chart{width:100%;height:auto;display:block}
+.chart .grid{stroke:#eceae1;stroke-width:1}
+.chart .gridv{stroke:#f2f0e8;stroke-width:1;stroke-dasharray:3 4}
+.chart .mid{stroke:#cfcabb;stroke-width:1.5;stroke-dasharray:5 4}
+.chart .ax{font-size:10.5px;fill:#7c8a86}
+.chart .ax2{font-size:10.5px;fill:#b0b8b3}
+.chart .refLine{fill:none;stroke:var(--accent);stroke-width:2.4;stroke-linejoin:round}
+.chart .modFill{fill:rgba(194,65,12,.13);stroke:var(--model);stroke-width:2.4;stroke-linejoin:round}
+.chart .mark{stroke:#b3261e;stroke-width:1.2;stroke-dasharray:2 3;opacity:.8}
+.chart .markT{font-size:10.5px;fill:#b3261e;font-weight:700}
+.chart .cap{font-size:10.5px;fill:#7c8a86}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;margin:10px 0 0;color:#3d4c48}
+.legend i{display:inline-block;width:22px;height:0;border-top:3px solid;margin-right:7px;vertical-align:4px}
+.legend .sw{width:14px;height:10px;border-radius:3px;display:inline-block;margin-right:7px;vertical-align:0}
+
+/* ── การ์ดภาพ ── */
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:14px}
+figure{margin:0}
+figure img{width:100%;display:block;border-radius:12px;border:1px solid var(--line);background:#fff}
+figcaption{font-size:12.5px;margin-top:8px;color:#3d4c48}
+.mask img{background:#fff;image-rendering:pixelated}
+.fourviews img{width:100%;border-radius:12px;border:1px solid var(--line);background:#222}
+
+/* ── รายการแก้ ── */
+ol.fixes{list-style:none;counter-reset:f;padding:0;margin:16px 0 0;display:grid;gap:12px}
+li.fix{display:flex;gap:14px;border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:#fdfdfb}
+li.fix.bad{border-left:5px solid var(--bad)}
+li.fix.warn{border-left:5px solid #d99a2b}
+.fix-n{flex:0 0 30px;height:30px;border-radius:50%;background:#eceade;color:#43524d;display:grid;place-items:center;
+  font-weight:800;font-size:14px}
+.fix-h{font-weight:700;font-size:14.5px}
+.fix-d{font-size:13.5px;color:#3d4c48;font-variant-numeric:tabular-nums;margin:2px 0 4px}
+.fix-a{font-size:13.5px;color:#22322e;background:#f5f4ec;border-radius:9px;padding:8px 11px}
+
+/* ── กล่องอื่น ๆ ── */
+.callout{border-radius:14px;padding:15px 18px;margin:14px 0;font-size:14.2px}
+.callout.key{background:#eef6f8;border:1px solid #cfe6ea}
+.callout.tip{background:#f6f4ea;border:1px solid #e6e1cd}
+.callout b{color:#0b2b30}
+ul.tight{margin:8px 0 0;padding-left:20px}
+ul.tight li{margin:5px 0}
+details{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:#fbfaf5}
+summary{cursor:pointer;font-weight:600;font-size:14px}
+pre{white-space:pre-wrap;background:#111a19;color:#e8f0ee;padding:14px;border-radius:12px;overflow:auto;
+  font-size:12px;line-height:1.5;max-height:420px}
+button{font:inherit;font-size:13.5px;font-weight:600;background:var(--ink);color:#fff;border:0;border-radius:10px;
+  padding:9px 15px;cursor:pointer;margin:6px 8px 6px 0}
+button:hover{background:#0b3b39}
+button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+button.ghost:hover{background:#f0efe8}
+footer{color:var(--dim);font-size:13px;text-align:center;padding:26px 0 10px}
+.steps{counter-reset:s;list-style:none;padding:0;margin:10px 0 0;display:grid;gap:10px}
+.steps li{position:relative;padding-left:38px;font-size:14.2px}
+.steps li:before{counter-increment:s;content:counter(s);position:absolute;left:0;top:1px;width:26px;height:26px;
+  border-radius:8px;background:#e6f2f4;color:#0b5468;font-weight:800;font-size:13px;display:grid;place-items:center}
+@media (max-width:640px){
+  section{padding:20px 16px;border-radius:14px}
+  .wrap{padding:0 12px 60px}
+}
+@media print{
+  nav.toc{display:none} body{background:#fff}
+  section{box-shadow:none;break-inside:avoid}
+  .tablewrap{max-height:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <span class="eyebrow">รายงานวัดขนาด · วัดซ้ำด้วยไม้บรรทัดอันเดียว</span>
+  <h1>ขนาด "ตรงแบบ" ของ NongMong V9<br>เทียบภาพอ้างอิง turnaround 3 ภาพ</h1>
+  <p class="lede">ไฟล์นี้ทำแทนคำอธิบายทั้งหมด: ทุกตัวเลขในหน้านี้วัดจาก <b>ภาพที่คุณส่งมา</b> และจาก <b>mesh ในไฟล์ glb</b> ด้วยวิธีเดียวกัน
+  แล้วบอกตรง ๆ ว่าชิ้นไหนตรง ชิ้นไหนไม่ตรง ต้องขยับกี่เซนติเมตร ไม่มีการเดา ไม่มีการกลบตัวเลข</p>
+  <div class="meta">
+    <span class="chip">ความสูงเป้าหมาย {{h_spec}} ม.</span>
+    <span class="chip">โมเดลสูง {{h_model}} ม. · กว้าง {{w_model}} ม. · ลึก {{d_model}} ม.</span>
+    <span class="chip">{{verts}} จุดยอด · {{tris}} สามเหลี่ยม</span>
+    <span class="chip">{{nrows}} ระดับที่วัด · ต้องแก้ {{nbad}} · เฝ้าดู {{nwarn}} · ตรง {{nok}}</span>
+  </div>
+</header>
+
+<nav class="toc"><ul>
+  <li><a href="#verdict">สรุปผู้บริหาร</a></li>
+  <li><a href="#why">ทำไมงานก่อน ๆ ไม่ตรง</a></li>
+  <li><a href="#method">วิธีวัด</a></li>
+  <li><a href="#chart">แผนภูมิซ้อนทับ</a></li>
+  <li><a href="#table">ตาราง 21 ระดับ</a></li>
+  <li><a href="#plan">แผนแก้</a></li>
+  <li><a href="#fixes">รายการแก้</a></li>
+  <li><a href="#model">ตรวจโมเดล 4 มุม</a></li>
+  <li><a href="#appendix">ภาคผนวก + ดาวน์โหลด</a></li>
+</ul></nav>
+
+<section id="verdict">
+  <h2>1 · สรุปผู้บริหาร — ตัวเลขที่ต้องจำ</h2>
+  <p class="dim">เกณฑ์ตัดสิน: ต่างไม่เกิน ±{{ok}} ซม. = ตรง · ±{{warn}} ซม. = ใกล้ · เกิน = ต้องแก้ (ที่ความสูง {{h_spec}} ม.)</p>
+  <div class="kpis">{{kpi}}</div>
+  <div class="callout key">
+    <b>ประโยคเดียว:</b> หัวกับครีบหลังคือสองจุดที่ยังไม่ตรงแบบจริง ๆ (หัวกว้างเกิน ~15 ซม. · ครีบแคบกว่าแบบ ~18 ซม.)
+    ส่วนความกว้างช่วงท้อง/อกที่ดูเหมือนเพี้ยนหนัก ๆ มาจาก <b>ท่าทางต่างกัน</b> (แบบยกแขน โมเดลแขนก้ม/ถือตะกร้า) ไม่ใช่ขนาดตัวผิด
+  </div>
+</section>
+
+<section id="why">
+  <h2>2 · ทำไมงานก่อน ๆ ถึงไล่ขนาดไม่ตรงสักที</h2>
+  <p>ตรวจจากไฟล์ที่คุณส่งมาแล้วเจอ 3 ต้นเหตุจริง ไม่ใช่ความเห็น:</p>
+  <ul class="tight">
+    <li><b>ภาพที่ 3 มีของแปลกปลอมอยู่ในภาพ</b> — ลูกศรน้ำเงิน จุดแดง เส้นกรอบฟ้า/แดง สเกลแกน และตัวหนังสือ “STEP 7 FINAL MATERIAL &amp; EXPORT”
+      ทั้งหมดถูกนับเป็น “ตัวละคร” ในการวัดเงา ทำให้ภาพ 3 กว้างกว่าความจริง (วัดดิบได้ aspect 0.835 ปนของเหล่านี้)
+      ชุดตัวเลขเดิมจึงได้ภาพ 3 = 0.835 ขณะที่ภาพ 1 = 0.8129 ทำให้คนที่เอาไปใช้สรุปว่า “แบบไม่คงที่” แล้วเลี่ยงไปใช้เลขกลม ๆ แทน</li>
+    <li><b>ตัวเลขที่พิมพ์ในภาพ (“HEIGHT = 100.0 mm · WIDTH = 85.0 mm”) ไม่ตรงกับภาพเอง</b> — พอวัดเงาจริงของทั้ง 3 ภาพ
+      ได้อัตราส่วนกว้าง/สูง = 0.813 / 0.805 / 0.813 (ตรงกันใน 1%) ซึ่งไม่ใช่ 0.85 ถ้าใครยึดเลข 85/100 ในภาพจะเพี้ยนทันที ~5%
+      นี่คือสาเหตุที่ “ขนาดที่ทุกคนทำมาไม่ตรงกันสักคน” — เพราะเป้าที่ใช้กันอยู่มีสองชุดที่ขัดกันเอง</li>
+    <li><b>สามภาพเป็นท่าทางคนละท่า</b> — ภาพ 1-2 ยกแขน (ช่วงอก/คางกว้างสุด 0.74 ของความสูง) ภาพ 3 แขนห้อย
+      (ช่วงเดียวกันแคบลงเหลือ 0.486) ถ้าเอาค่าเฉลี่ย 3 ภาพไปใช้ทั้งชุด ตัวเลขช่วงอกจะเพี้ยน 20-25% โดยที่ตัวโมเดลไม่ได้ผิด
+      ไฟล์นี้จึงใช้ <b>มัธยฐาน</b> และติดป้ายทุกช่วงที่ภาพไม่ตรงกันเกิน 12% ไว้ให้เห็น</li>
+  </ul>
+  <div class="callout tip"><b>ผลหลังแก้วิธีวัด:</b> ภาพทั้ง 3 กลับมาให้อัตราส่วนตรงกัน (0.8129 / 0.8047 / 0.8125) และเมื่อวัดโมเดลด้วยวิธีเดียวกัน
+  ได้ 0.8648 → สรุปได้ชัดว่าโมเดลกว้างกว่าแบบจริง ~6.5% (≈10 ซม.) ไม่ใช่ “คลาดเคลื่อนนิดหน่อยแบบที่บอกกันมา”</div>
+</section>
+
+<section id="method">
+  <h2>3 · วิธีวัด (กติกาเดียว ใช้กับทุกภาพและโมเดล)</h2>
+  <ol class="steps">
+    <li><b>ตัดคำอธิบายภาพออก:</b> สีสด (ลูกศร/กรอบ/จุด) และดำจัด (ตัวหนังสือ/แกนสเกล) ไม่ถือเป็นตัวละคร</li>
+    <li><b>เก็บเงาก้อนใหญ่สุด:</b> ตัดเศษพิกเซล/เงาจางที่ไปยืดกรอบวัด แล้ว opening 1 พิกเซลลบเส้นบาง</li>
+    <li><b>row-scan 21 ระดับ:</b> level 0 = ฝ่าเท้า, level 1 = ปลายหนามสูงสุด · ความกว้างเป็นสัดส่วนต่อความสูงของเงา</li>
+    <li><b>โมเดลใช้กติกาเดียวกัน:</b> เรนเดอร์ orthographic 512px 4 มุม (หน้า/ซ้าย/หลัง/ขวา) → row-scan ชุดเดียวกัน → เทียบได้ตรง ๆ</li>
+    <li><b>แปลงเป็นเมตร:</b> ความกว้าง(ม.) = สัดส่วน × 1.71 ม. · ต่าง(ซม.) = (โมเดล − แบบ) × 100</li>
+  </ol>
+  <h3>เงาที่ใช้วัดจริง (เปิดดูได้ว่าเอาอะไรมาวัด ไม่มีลูกศร/ตัวหนังสือปน)</h3>
+  <div class="grid3">{{masks}}</div>
+  <details>
+    <summary>ภาพอ้างอิงต้นฉบับทั้ง 3 ภาพที่คุณส่งมา (ไม่แก้ไข)</summary>
+    <div class="grid3">{{refs_original}}</div>
+  </details>
+</section>
+
+<section id="chart">
+  <h2>4 · แผนภูมิซ้อนทับ — เงาแบบ vs เงาโมเดล (หน่วยเมตร)</h2>
+  <p class="dim">แกนตั้ง = ความสูงจากพื้น (ม.) · แกนนอน = ครึ่งความกว้างจากเส้นกลางลำตัว · เส้นบางฟ้า = ภาพอ้างอิงแต่ละภาพ (3 เส้น — เห็นเลยว่าภาพ 3 ต่างจาก 1-2 ตรงไหน) · เส้นหนาฟ้า = มัธยฐานของแบบ · เส้นส้ม = โมเดล V9</p>
+  {{chart}}
+  <div class="legend">
+    <span><i style="border-color:#0e7490"></i>แบบ (มัธยฐาน 3 ภาพ)</span>
+    <span><i style="border-color:#93c2ce;border-top-width:2px"></i>ภาพอ้างอิงแต่ละภาพ</span>
+    <span><span class="sw" style="background:rgba(194,65,12,.18);border:2px solid #c2410c"></span>โมเดล V9</span>
+  </div>
+</section>
+
+<section id="table">
+  <h2>5 · ตาราง 21 ระดับ — ตัวเลขที่ใช้สั่งงานได้เลย</h2>
+  <p class="dim">เป้า (ม.) = มัธยฐาน 3 ภาพ × 1.71 ม. · คอลัมน์ “ต่าง” เป็นค่าของโมเดล ลบ เป้า (บวก = ใหญ่กว่าแบบ, ลบ = เล็กกว่าแบบ)</p>
+  <div class="tablewrap">{{table}}</div>
+  <div class="callout tip">
+    <b>อ่านอย่างไร:</b> ช่วงที่ขึ้น “ต้องแก้” แต่บริเวณเป็น “อก + ฝ่ามือ” หรือ “คาง/ไหล่” ให้ตรวจด้วยท่าก่อน —
+    เพราะช่วงนั้นความกว้างมาจากแขน ซึ่งแบบยกแขนไว้ แต่โมเดลถือตะกร้าไว้ · ช่วง “หัว” กับ “ครีบหลัง” ไม่ขึ้นกับท่าทาง แก้ได้เลย
+  </div>
+</section>
+
+<section id="plan">
+  <h2>6 · แผนแก้ที่แนะนำ (ทำตามลำดับ จะไม่วนซ้ำอีก)</h2>
+  <ol class="steps">
+    <li><b>ตรึงท่าก่อนวัด:</b> ทำ turnaround ท่า “ยกแขนสองข้าง” ให้เหมือนภาพ 1-2 (ท่าเดียวกับแบบ) แล้ววัดใหม่
+      — ช่วง level 0.30–0.55 ที่ตอนนี้ขึ้น “ต้องแก้” ส่วนใหญ่จะหายไปเอง เพราะมันต่างเพราะท่าทาง ไม่ใช่ขนาด</li>
+    <li><b>แก้ของที่ไม่ขึ้นกับท่า (แก้ได้เลย):</b> ① ครีบหลัง/หนามบนหัว กว้างขึ้นให้ได้ 0.35 ม. ที่ level 0.90
+      ② ความกว้างหัว ลดลง ~15% ที่ level 0.60–0.80 ③ ชายกระโปรง/ข้อเท้า รัดเข้า ~12% ที่ level 0.10–0.15
+      ④ ความสูงรวม ย่อจาก 1.7253 → 1.710 ม. และยกทั้งโมเดลขึ้น 0.013 ม. ให้ฝ่าเท้าอยู่ที่ Y = 0</li>
+    <li><b>วัดซ้ำด้วยสคริปต์เดิม:</b> <span class="mono">bash tools/run_all.sh</span> แล้วแนบผล —
+      ตัวเลขชุดใหม่จะถูกวัดด้วยไม้บรรทัดเดียวกับแบบทุกครั้ง ใครมาทำต่อก็เห็นตรงกัน ไม่ต้องเถียงเรื่องขนาดอีก</li>
+  </ol>
+</section>
+
+<section id="fixes">
+  <h2>7 · รายการแก้ เรียงตามความรุนแรง</h2>
+  <p class="dim">ทุกข้อมาจากผลวัด ไม่ใช่ความรู้สึก · ตัวเลขคือระยะที่ต้องขยับที่ความสูง {{h_spec}} ม.</p>
+  <ol class="fixes">{{fixlist}}</ol>
+</section>
+
+<section id="model">
+  <h2>8 · ตรวจโมเดล 4 มุม (เรนเดอร์จาก mesh จริง)</h2>
+  <figure class="fourviews">
+    <img alt="โมเดล 4 มุม หน้า ซ้าย หลัง ขวา" src="data:image/png;base64,{{model4}}">
+    <figcaption class="dim">หน้า · ซ้าย · หลัง · ขวา — เรนเดอร์ orthographic 512px จาก mesh เดียวกับที่วัด (ไม่ใช่ภาพประกอบ)</figcaption>
+  </figure>
+  <div class="grid3" style="margin-top:16px">
+    <figure class="mask">
+      <figcaption>เงาหน้า (ใช้คำนวณ profile)</figcaption>
+      <img alt="เงาหน้าโมเดล" src="data:image/png;base64,{{modelfront}}">
+    </figure>
+    <div>
+      <h3 style="margin-top:0">ขนาดจริงของ mesh</h3>
+      <ul class="tight">
+        <li>ความสูง {{h_model}} ม. (เป้า {{h_spec}} ม.) · ฝ่าเท้าอยู่ที่ Y = −0.013 ม. (ควรเป็น 0)</li>
+        <li>กว้าง {{w_model}} ม. · ลึก {{d_model}} ม. · อัตราส่วนกว้าง/สูง {{asp_model}} (แบบ {{asp_spec}})</li>
+        <li>ความสมมาตรลำตัว/หัวดี (แกน X = 0 คลาดไม่เกิน ~2 ซม.) — ที่เบี้ยวคือหางที่ม้วนออกข้าง ซึ่งเป็นไปตามดีไซน์</li>
+        <li>ข้อจำกัด: ตัวอย่างที่ส่งมาเป็นมุมหน้าทั้ง 3 ภาพ จึงตรวจความลึก (ด้านข้าง) กับแบบไม่ได้ในรอบนี้</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="appendix">
+  <h2>9 · ภาคผนวก — ข้อมูลชุดเดิมและไฟล์ดาวน์โหลด</h2>
+  <p>ตัวเลขชุดเดิมจากไฟล์ <span class="mono">turnaround_x5f_measured.html</span> เก็บไว้ครบ ไม่มีการแก้ไขหรือลบ
+  (ใช้อ้างอิงย้อนหลังได้ แต่<b>ไม่ควรใช้เป็นเป้า</b> เพราะภาพ 3 ปนของแปลกปลอมตามข้อ 2)</p>
+  <div class="tablewrap" style="max-height:none">
+    <table class="tbl"><thead><tr><th>ภาพ</th><th>h_px</th><th>aspect (เดิม)</th><th>fill (เดิม)</th><th>ไฟล์</th></tr></thead>
+    <tbody>{{oldrows}}</tbody></table>
+  </div>
+  <details><summary>JSON ชุดเดิมทั้งก้อน (จากไฟล์ที่คุณส่งมา)</summary><pre>{{json_old}}</pre></details>
+
+  <h3>ดาวน์โหลด / คัดลอกไปใช้ต่อ</h3>
+  <button onclick="dl('turnaround_spec.csv','text/csv;charset=utf-8',CSV)">ดาวน์โหลด CSV (21 ระดับ)</button>
+  <button class="ghost" onclick="copyTsv(this)">คัดลอกเป็นตาราง TSV (วางใน Excel/Sheets)</button>
+  <button class="ghost" onclick="dl('turnaround_spec.json','application/json',JSON.stringify(DATA,null,1))">ดาวน์โหลด JSON</button>
+  <p class="dim" style="margin-top:8px">ปุ่มทั้งหมดทำงานในเครื่อง ไม่ส่งข้อมูลออกอินเทอร์เน็ต</p>
+</section>
+
+<footer>วัดจาก GLB + ภาพอ้างอิง 3 ภาพ · ไม้บรรทัดเดียวทุกฝ่าย · สร้างด้วย tools/build_report.py</footer>
+</div>
+
+<script>
+const CSV = `{{csv}}`;
+const DATA = {levels: CSV.split("\n").slice(1).map(function(l){
+  const p = l.split(",");
+  return {level:+p[0], height_m:+p[1], target_m:+p[2], ref_min_m:+p[3], ref_max_m:+p[4],
+          model_m:+p[5], delta_cm:+p[6], delta_pct:+p[7], status:p[8], region:p[9]};
+})};
+function dl(name, mime, text){
+  const blob = new Blob(["\ufeff" + text], {type: mime});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1500);
+}
+function copyTsv(btn){
+  const rows = [["level","height_m","target_m","ref_min_m","ref_max_m","model_m","delta_cm","delta_pct","status","region"]]
+    .concat(CSV.split("\n").slice(1).map(function(l){ return l.split(","); }));
+  const tsv = rows.map(function(r){ return r.join("\t"); }).join("\n");
+  navigator.clipboard.writeText(tsv).then(function(){
+    const old = btn.textContent; btn.textContent = "คัดลอกแล้ว ✓";
+    setTimeout(function(){ btn.textContent = old; }, 1600);
+  });
+}
+</script>
+</body>
+</html>
