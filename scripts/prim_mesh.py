@@ -52,9 +52,34 @@ def taper_mesh(a, b, r1, r2, n=36, caps=True):
     return trimesh.Trimesh(verts, np.array(faces))
 
 
+def torus_mesh(c, R, r, axis="Z", n=48, m=14):
+    c = np.asarray(c, float)
+    th = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    ph = np.linspace(0, 2 * np.pi, m, endpoint=False)
+    T, P_ = np.meshgrid(th, ph, indexing="ij")
+    rr = R + r * np.cos(P_)
+    x = rr * np.cos(T); y = rr * np.sin(T); z = r * np.sin(P_)
+    pts = np.stack([x, y, z], -1).reshape(-1, 3)
+    if axis == "X":
+        pts = pts[:, [2, 0, 1]]
+    elif axis == "Y":
+        pts = pts[:, [0, 2, 1]]
+    pts = pts + c
+    idx = np.arange(n * m).reshape(n, m)
+    faces = []
+    for i in range(n):
+        i2 = (i + 1) % n
+        for j in range(m):
+            j2 = (j + 1) % m
+            faces += [[idx[i, j], idx[i2, j], idx[i2, j2]], [idx[i, j], idx[i2, j2], idx[i, j2]]]
+    return trimesh.Trimesh(pts, np.array(faces))
+
+
 def mesh_of(entry):
     if entry["type"] == "ellipsoid":
         return ellipsoid_mesh(entry["c"], entry["r"])
+    if entry["type"] == "torus":
+        return torus_mesh(entry["c"], entry["R"], entry["r"], entry.get("axis", "Z"))
     return taper_mesh(entry["a"], entry["b"], entry["r1"], entry["r2"])
 
 

@@ -58,6 +58,13 @@ for m in parts:
         r = np.asarray(m["r"], float)
         lo = np.minimum(lo, c - r)
         hi = np.maximum(hi, c + r)
+    elif m["type"] == "torus":
+        c = np.asarray(m["c"], float)
+        e = np.array([m["R"] + m["r"]] * 3, float)
+        ax = m.get("axis", "Z")
+        e[{"X": 0, "Y": 1, "Z": 2}[ax]] = m["r"]
+        lo = np.minimum(lo, c - e)
+        hi = np.maximum(hi, c + e)
     else:
         a = np.asarray(m["a"], float)
         b = np.asarray(m["b"], float)
@@ -117,6 +124,12 @@ t2 = time.time()
 verts, faces, _, _ = measure.marching_cubes(grid, level=0.0, spacing=(h, h, h))
 verts = (verts + lo).astype(np.float64)
 me = trimesh.Trimesh(verts, faces, process=True)
+print(f"  ก่อนซ่อม: watertight={me.is_watertight} components={len(me.split(only_watertight=False))}")
+trimesh.repair.fill_holes(me)
+trimesh.repair.fix_normals(me)
+me.update_faces(me.nondegenerate_faces())
+me.remove_unreferenced_vertices()
+print(f"  หลังซ่อม: watertight={me.is_watertight} components={len(me.split(only_watertight=False))}")
 print(f"  marching cubes {time.time()-t2:.1f}s  V={len(me.vertices)} F={len(me.faces)}  RSS={rss_mb():.0f}MB")
 
 # ลบขั้นบันได marching cubes ด้วย Taubin smoothing

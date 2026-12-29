@@ -23,6 +23,13 @@ def sd_taper(p, a, b, r1, r2):
     d = np.linalg.norm(p - a - h[..., None] * ba, axis=-1)
     return d - (float(r1) + (float(r2) - float(r1)) * h)
 
+def sd_torus(p, c, R, r, axis="Z"):
+    """ระยะถึงวงแหวน (torus) แกน axis"""
+    q = p - np.asarray(c, dtype=F)
+    i, j, k = {"Z": (0, 1, 2), "Y": (0, 2, 1), "X": (1, 2, 0)}[axis]
+    a = np.sqrt(q[..., i] ** 2 + q[..., j] ** 2) - float(R)
+    return np.sqrt(a * a + q[..., k] ** 2) - float(r)
+
 
 def smin(a, b, k):
     h = np.clip(0.5 + 0.5 * (b - a) / float(k), 0.0, 1.0)
@@ -44,8 +51,11 @@ def ssub(a, b, k):
 
 
 def sdf_part(P, m):
-    if m["type"] == "ellipsoid":
+    t = m["type"]
+    if t == "ellipsoid":
         return sd_ellipsoid(P, m["c"], m["r"])
+    if t == "torus":
+        return sd_torus(P, m["c"], m["R"], m["r"], m.get("axis", "Z"))
     return sd_taper(P, m["a"], m["b"], m["r1"], m["r2"])
 
 

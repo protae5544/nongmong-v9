@@ -255,3 +255,22 @@
 [หมายเหตุ] ระหว่างรอบนี้ working tree ถูกรีเซ็ตกลับไป commit แรก → กู้ด้วย git reset --hard origin/<branch> (59452b1)
 [ไฟล์] work/NONGMONG_v10_rigged.glb (11.4 MB, validator ผ่าน), renders/NONGMONG_v10_skin_test.png,
   scripts/test_skin.py
+
+================================================================================
+[รอบ 10] ผู้ใช้ถามว่า "FACE SCULPT GUIDE ทำได้ไหม" → ตอบ: ทำได้บางขั้น, ทำเองต่อ
+[เพิ่มเครื่องมือ]
+  - sdf_lib.sd_torus + sdf_part รองรับ type="torus"; prim_mesh.torus_mesh (พรีวิว)
+  - build_sdf รองรับ torus ตอนคิด bounds + ซ่อม mesh (fill_holes/fix_normals/nondegenerate)
+[ทำตาม FACE GUIDE]
+  ⑤ ขอบเปลือกตา: lid_rim_L = torus R0.118 r0.020 รอบเบ้าตา
+  ⑥ ริมฝีปาก: upper_lip / lower_lip (บาง 0.024) + mouth_pocket (เจาะโพรงใน)
+     รอยยิ้ม: เจาะ 7 ทรงเรียงตามส่วนโค้ง y=1.102+0.052(x/0.15)² (มุมปากยกขึ้น)
+  ⑤ ชั้นจมูก: nostril_shelf
+  ปรับ k แขน 0.035→0.055/0.045 ลดครีบคมที่ไหล่
+[res 256] voxel 7.3 mm (เดิม 9.7) → ~120 s/ครั้ง, RSS 317 MB
+  BODY_SDF_v09: watertight True (หลังซ่อม 3 ชิ้น→1), สูง 1.733, เท้า 0, สมมาตร 0.02 mm
+[ตา] UV ของ Mesh0_6 เดิมชี้ไม่ตรงม่านตา → remap ดวงตาลง tile ม่านตา (รูม่านตาอยู่กลาง) ✓
+[ลาย] เปลี่ยน tiling เป็นคลื่นสามเหลี่ยม (สะท้อน) → แถบดำตามขอบ tile หายหมด ✓
+[ตรวจ] glTF-Validator 0 error / 0 warning · skin test ทำงาน (18,029 vertex ขยับ)
+[ไฟล์] renders/NONGMONG_v10_tex_4views.png (สีจาก atlas จริง), work/NONGMONG_v10_rigged.glb 14.5 MB
+[ยังเหลือ] ปากยังดูเป็น "ซี่ฟัน" (แถบครีม+ริมฝีปาก), หัวแบนมาก, P6 เสื้อผ้า, น้ำหนัก skin หยาบ

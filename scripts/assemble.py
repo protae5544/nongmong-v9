@@ -43,7 +43,7 @@ TILE = {
 }
 
 
-def tile_rect(name, shrink=0.06):
+def tile_rect(name, shrink=0.16):
     c, r = TILE[name]
     x0, x1 = c / 5.0, (c + 1) / 5.0
     y0, y1 = 1.0 - (r + 1) / 5.0, 1.0 - r / 5.0
@@ -53,7 +53,7 @@ def tile_rect(name, shrink=0.06):
 
 # ---------------------------------------------------------------- 1) ร่างกาย
 t0 = time.time()
-body = trimesh.load("work/BODY_SDF_v07.ply", process=False)
+body = trimesh.load(os.environ.get("BODY", "work/BODY_SDF_v08.ply"), process=False)
 V = np.asarray(body.vertices, np.float64)
 Fc = np.asarray(body.faces, np.int32)
 log(f"[1] ร่าง: V={len(V)} F={len(Fc)}  {rss():.0f}MB")
@@ -103,10 +103,16 @@ v_cyl = (V[:, 1] - 0.0) / TILE_M
 uv = np.zeros((len(V), 2), np.float64)
 
 
-def put_uv(idx, tile_name, uu, vv, shrink=0.06):
+def _tri(x):
+    """คลื่นสามเหลี่ยม: tiling แบบสะท้อน → ไม่มีรอยต่อ/แถบที่ขอบ tile"""
+    t = np.mod(x, 2.0)
+    return np.where(t > 1.0, 2.0 - t, t)
+
+
+def put_uv(idx, tile_name, uu, vv, shrink=0.16):
     x0, x1, y0, y1 = tile_rect(tile_name, shrink)
-    uv[idx, 0] = x0 + (uu % 1.0) * (x1 - x0)
-    uv[idx, 1] = y0 + (vv % 1.0) * (y1 - y0)
+    uv[idx, 0] = x0 + _tri(uu) * (x1 - x0)
+    uv[idx, 1] = y0 + _tri(vv) * (y1 - y0)
 
 
 gi_green = zone == 0
@@ -142,7 +148,7 @@ for sh in shells:
     c = sh.centroid
     sx = 1.0 if c[0] > 0 else -1.0
     scale = EYE_TARGET / max(sh.extents[0], 1e-6)
-    tgt = np.array([sx * 0.185, 1.398, 0.318])
+    tgt = np.array([sx * 0.185, 1.398, 0.372])
     vv = (sh.vertices - c) * scale + tgt
     sel = np.isin(np.arange(len(eV)), sh.faces.ravel())  # ไม่ใช้ — คำนวณใหม่ข้างล่าง
     # หา face index ของ shell นี้จาก centroid ของ face
@@ -156,7 +162,11 @@ for sh in shells:
     ff = remap[faces_use]
     verts_all.append(vv)
     faces_all.append(ff + sum(len(x) for x in verts_all[:-1]))
-    uv_all.append(eUV[used])
+    # UV ใหม่: map ดวงตา (จาน x-y รอบศูนย์กลาง) ลงบน tile ม่านตา → รูม่านตาอยู่กลางพอดี
+    ex0, ex1, ey0, ey1 = tile_rect("iris", 0.02)
+    rel = (vv - tgt)[:, [0, 1]] / (EYE_TARGET * 0.5)
+    uv_all.append(np.stack([ex0 + (rel[:, 0] * 0.5 + 0.5) * (ex1 - ex0),
+                            ey0 + (rel[:, 1] * 0.5 + 0.5) * (ey1 - ey0)], 1))
     col_all.append(None)
 
 n_eye_verts = sum(len(x) for x in verts_all[1:])
@@ -212,4 +222,15 @@ for i, f in enumerate(Ff):
 sheet, tiles, _ = R.render_4views({"nongmong": (Vf.astype(F), Ff, C)}, mode="full", size=512, ssaa=2)
 from PIL import Image as I2
 I2.fromarray(sheet).save(f"renders/NONGMONG_{TAG}_4views.png")
+
+# เรนเดอร์พรีวิวแบบ "采样สีจาก atlas จริง" (ไม่ใช่ vertex color) เพื่อตรวจว่า UV ถูก
+_a = np.asarray(tex.convert("RGB"), np.uint8)
+_H, _W = _a.shape[:2]
+_uvf = UVf[Ff].mean(1)
+_xi = np.clip((_uvf[:, 0] * (_W - 1)).astype(np.int32), 0, _W - 1)
+_yi = np.clip(((1.0 - _uvf[:, 1]) * (_H - 1)).astype(np.int32), 0, _H - 1)
+Ctex = _a[_yi, _xi]
+sheet2, _, _ = R.render_4views({"tex": (Vf.astype(F), Ff, Ctex)}, mode="full", size=512, ssaa=2)
+I2.fromarray(sheet2).save(f"renders/NONGMONG_{TAG}_tex_4views.png")
+log(f"[8] renders/NONGMONG_{TAG}_tex_4views.png (สีจาก atlas จริง)")
 log(f"[7] renders/NONGMONG_{TAG}_4views.png  เวลารวม {time.time()-t0:.1f}s RSS={rss():.0f}MB")
