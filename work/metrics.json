@@ -1,0 +1,8 @@
+{
+ "iou_calibration_passed": {
+  "value": true,
+  "source": "scripts/overlay.py --selftest",
+  "input_sha": null,
+  "t": "2026-12-29 14:18:39"
+ }
+}
