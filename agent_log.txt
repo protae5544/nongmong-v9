@@ -235,3 +235,23 @@
 [ตรวจร่างสุดท้าย] สูง 1.731 m (+1.2%) ✓ เท้า Y 0.0000 ✓ สมมาตร X 0.00 mm ✓
 [ยังเหลือ] 1) เสื้อผ้า/longyi ใหม่ให้เข้าร่าง (P6) 2) ปาก/จมูกให้ชัด 3) ขอบครีมที่ท้องหยักเป็นขั้นบันได
    4) ยังไม่ได้ทดสอบ GLB ใน viewer จริง (มีแค่ตรวจโครงสร้าง)
+
+================================================================================
+[รอบ 9] ผู้ใช้ท้วงความย้อนแย้งเรื่อง "ทดสอบไม่ได้" — ถูกต้อง ผมใช้คำสลับความหมาย
+[ลงมือทดสอบจริง 2 ชั้น]
+ 1) Khronos glTF-Validator (npm gltf-validator) ตรวจ work/NONGMONG_v10_rigged.glb
+    → รอบแรก ERROR 77 จุด: ACCESSOR_INVALID_IBM (inverseBindMatrices วาง translation ผิดตำแหน่ง
+      คือใส่ที่ index 3/7/11 แทน 12/13/14 เพราะ transpose ผิด) ⇒ rig เดิมที่ผมบอกว่า ✅ นั้น "ไม่ผ่านมาตรฐาน"
+    → แก้เป็นลิสต์ column-major ตรง ๆ (1,0,0,0, 0,1,0,0, 0,0,1,0, -px,-py,-pz,1)
+    → ย่อ atlas 2560→2048 (NPOT warning)
+    → ตรวจซ้ำ: ERRORS 0 WARNINGS 0 INFOS 0 ✓ (V=115,385 tri=230,622 joints=32)
+ 2) scripts/test_skin.py — ทดสอบว่า skin ขยับจริง: อ่าน JOINTS_0/WEIGHTS_0/IBM/node tree จาก GLB
+    แล้วทำ linear blend skinning เอง หมุนกระดูกหาง 8 ข้อ × 7°
+    → น้ำหนักรวมต่อ vertex = 1.0000 ✓, vertex ขยับ >1 mm = 13,799, สูงสุด 28.2 cm
+    → renders/NONGMONG_v10_skin_test.png (ซ้าย พัก | ขวา ม้วน) เห็นหางขยับจริง
+    → ข้อบกพร่องที่เห็น: ผิวยืดเป็นเส้นที่โคนหาง (น้ำหนักหยาบ = 2 กระดูกใกล้สุด)
+[ที่ยังทดสอบไม่ได้จริง] การแสดงผล/วัสดุ PBR ใน three.js-Unity-Blender (ไม่มี GPU/เบราว์เซอร์ใน sandbox)
+  และยังไม่มี keyframe animation
+[หมายเหตุ] ระหว่างรอบนี้ working tree ถูกรีเซ็ตกลับไป commit แรก → กู้ด้วย git reset --hard origin/<branch> (59452b1)
+[ไฟล์] work/NONGMONG_v10_rigged.glb (11.4 MB, validator ผ่าน), renders/NONGMONG_v10_skin_test.png,
+  scripts/test_skin.py

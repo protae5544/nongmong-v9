@@ -88,7 +88,7 @@ except Exception:
 tex = _tex
 if tex is None:
     from PIL import Image as _I
-    tex = _I.open('work/v9_texture.png').convert('RGB')
+    tex = _I.open('work/v9_texture.png').convert('RGB').resize((2048, 2048), _I.LANCZOS)
     print('[rig] ใช้ atlas จาก work/v9_texture.png โดยตรง')
 print(f"[rig] mesh V={len(V)} F={len(F)} UV={'มี' if UV.any() else 'ไม่มี'} tex={'มี' if tex else 'ไม่มี'}")
 
@@ -172,11 +172,13 @@ a_w = add_acc(v_w, 5126, len(V), "VEC4")
 v_idx = add_view(np.asarray(F, np.uint32).tobytes(), 34963)
 a_idx = add_acc(v_idx, 5125, len(F) * 3, "SCALAR")
 
+# glTF MAT4 = column-major: translation อยู่ที่ index 12,13,14 (คอลัมน์สุดท้าย)
 IBM = np.zeros((nj, 16), np.float32)
 for i, hd in enumerate(heads):
-    m = np.eye(4)
-    m[3, :3] = -hd
-    IBM[i] = m.T.flatten()
+    IBM[i] = np.array([1, 0, 0, 0,
+                       0, 1, 0, 0,
+                       0, 0, 1, 0,
+                       -hd[0], -hd[1], -hd[2], 1], np.float32)
 v_ibm = add_view(IBM.tobytes())
 a_ibm = add_acc(v_ibm, 5126, nj, "MAT4")
 
