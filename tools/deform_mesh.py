@@ -17,8 +17,13 @@ deform_mesh.py — ปรับสัดส่วน mesh ตามตัวเ�
   ไม่แตะ: ช่วงอก/ไหล่ (0.28-0.58) เพราะความกว้างช่วงนั้นมาจาก "ท่าทางแขน" ไม่ใช่ขนาดตัว
   ไม่แตะ: แกน Z (ความลึก) เพราะตัวอย่างที่ใช้เป็นมุมหน้าทั้งหมด ยังไม่มีภาพด้านข้างมายืนยัน
 
+อาร์กิวเมนต์ที่ 4 (ไม่ใส่ก็ได้) = อัตราส่วนกว้าง/สูงที่ต้องการแบบเป๊ะ
+  ใส่ 0.85 = ยึดตัวเลขที่พิมพ์ในภาพอ้างอิง (HEIGHT 100 / WIDTH 85)
+  ไม่ใส่   = ยึดเงาจริงที่วาดในภาพ (วัดได้ 0.812) — สองค่านี้ต่างกัน ~4.5% และมีอยู่ในภาพเดียวกันจริง ๆ
+
 ใช้
   python3 tools/deform_mesh.py SK_NongMong_V9_fin.glb SK_NongMong_V10_fix.glb
+  python3 tools/deform_mesh.py SK_NongMong_V9_fin.glb SK_NongMong_V11_w085.glb 0.85
 """
 
 import json
@@ -102,6 +107,7 @@ def mesh_world_matrices(js):
 def main():
     src = sys.argv[1] if len(sys.argv) > 1 else "SK_NongMong_V9_fin.glb"
     dst = sys.argv[2] if len(sys.argv) > 2 else "SK_NongMong_V10_fix.glb"
+    aspect = float(sys.argv[3]) if len(sys.argv) > 3 else None   # เช่น 0.85 = ยึดเลขที่พิมพ์ในภาพ
     if os.path.abspath(src) == os.path.abspath(dst):
         print("[ผิดพลาด] ปลายทางห้ามเป็นไฟล์เดียวกับต้นฉบับ")
         sys.exit(2)
@@ -110,56 +116,66 @@ def main():
     bins = bytearray(bins)
     world = mesh_world_matrices(js)
 
-    # หา bbox โลกเดิม (ใช้กำหนดช่วง level + แปลงความสูง)
-    pos_accessors = set()
+    pos_accessors = []
     for node_i, node in enumerate(js["nodes"]):
         if "mesh" in node:
             for prim in js["meshes"][node["mesh"]]["primitives"]:
-                pos_accessors.add((node_i, prim["attributes"]["POSITION"]))
-    allw = []
+                pos_accessors.append((node_i, prim["attributes"]["POSITION"]))
+
+    # อ่านจุดยอดทั้งหมดเป็นพิกัดโลก
+    parts = []
     for node_i, acc_i in pos_accessors:
-        acc = js["accessors"][acc_i]
-        bv = js["bufferViews"][acc["bufferView"]]
-        base = bv.get("byteOffset", 0) + acc.get("byteOffset", 0)
-        m = world[node_i]
-        for k in range(acc["count"]):
-            p = struct.unpack_from("<3f", bins, base + k * 12)
-            allw.append(apply(m, p))
-    y0 = min(p[1] for p in allw)
-    y1 = max(p[1] for p in allw)
-    h0 = y1 - y0
-    sy = H_TARGET / h0
-    print("ก่อนแก้: สูง %.4f ม. (Y %.4f..%.4f) | กว้าง %.4f | ลึก %.4f" % (
-        h0, y0, y1, max(p[0] for p in allw) - min(p[0] for p in allw),
-        max(p[2] for p in allw) - min(p[2] for p in allw)))
-
-    def deform(p):
-        x, y, z = p
-        t = (y - y0) / h0 if h0 else 0.0
-        t = min(1.0, max(0.0, t))
-        return (x * lerp_ctrl(X_SCALE_CTRL, t), (y - y0) * sy, z)
-
-    # แก้จุดยอดทุก accessor ที่เป็น POSITION (แปลงเป็น local กลับด้วยอินเวอร์สเมทริกซ์)
-    edited = 0
-    for node_i, acc_i in sorted(pos_accessors):
         acc = js["accessors"][acc_i]
         bv = js["bufferViews"][acc["bufferView"]]
         base = bv.get("byteOffset", 0) + acc.get("byteOffset", 0)
         stride = bv.get("byteStride") or 12
         m = world[node_i]
-        minv = inv_affine(m)
-        for k in range(acc["count"]):
-            off = base + k * stride
-            p = struct.unpack_from("<3f", bins, off)
-            w = deform(apply(m, p))
-            lp = apply(minv, w)
-            struct.pack_into("<3f", bins, off, *lp)
+        pts = [apply(m, struct.unpack_from("<3f", bins, base + k * stride)) for k in range(acc["count"])]
+        parts.append((node_i, acc_i, base, stride, pts))
+
+    allw = [p for _, _, _, _, pts in parts for p in pts]
+    y0 = min(p[1] for p in allw)
+    y1 = max(p[1] for p in allw)
+    h0 = y1 - y0
+    sy = H_TARGET / h0
+    w_before = max(p[0] for p in allw) - min(p[0] for p in allw)
+    print("ก่อนแก้: สูง %.4f ม. (Y %.4f..%.4f) | กว้าง %.4f | ลึก %.4f" % (
+        h0, y0, y1, w_before, max(p[2] for p in allw) - min(p[2] for p in allw)))
+
+    def deform(p):
+        x, y, z = p
+        t = min(1.0, max(0.0, (y - y0) / h0 if h0 else 0.0))
+        return (x * lerp_ctrl(X_SCALE_CTRL, t), (y - y0) * sy, z)
+
+    # รอบที่ 1: ปรับตามช่วงความสูง
+    for _, _, _, _, pts in parts:
+        for i, p in enumerate(pts):
+            pts[i] = deform(p)
+
+    # รอบที่ 2 (ถ้ากำหนด): สเกลแกน X ทั้งตัวให้ได้อัตราส่วนกว้าง/สูงเป๊ะ
+    gx = 1.0
+    if aspect:
+        w_now = max(p[0] for pts in [q[4] for q in parts] for p in pts) - \
+                min(p[0] for pts in [q[4] for q in parts] for p in pts)
+        gx = (aspect * H_TARGET) / w_now
+        for _, _, _, _, pts in parts:
+            for i, (x, y, z) in enumerate(pts):
+                pts[i] = (x * gx, y, z)
+        print("สเกลรวมแกน X x%.4f เพื่อให้กว้าง/สูง = %.3f เป๊ะ" % (gx, aspect))
+
+    # เขียนกลับเป็นพิกัด local
+    edited = 0
+    for node_i, acc_i, base, stride, pts in parts:
+        minv = inv_affine(world[node_i])
+        acc = js["accessors"][acc_i]
+        for k, p in enumerate(pts):
+            lp = apply(minv, p)
+            struct.pack_into("<3f", bins, base + k * stride, *lp)
             edited += 1
     print("แก้จุดยอด %d จุด" % edited)
 
     # เขียน GLB ใหม่ (JSON เดิม + BIN ที่แก้แล้ว) พร้อมแก้ byteLength ของ buffer ให้ถูก
     js["buffers"][0]["byteLength"] = len(bins)
-    js.pop("extras", None)
     js["asset"]["generator"] = (js["asset"].get("generator", "") + " | deformed by tools/deform_mesh.py").strip(" |")
     js_text = json.dumps(js, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     js_text += b" " * ((4 - len(js_text) % 4) % 4)
@@ -173,10 +189,11 @@ def main():
         f.write(bytes(bins) + bin_pad)
     print("เขียนไฟล์ใหม่:", dst, os.path.getsize(dst), "ไบต์ (ต้นฉบับไม่ถูกแก้)")
 
-    # ตรวจซ้ำด้วยตัววัดชุดเดิม
     import subprocess
+    outjson = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "spec",
+                           os.path.splitext(os.path.basename(dst))[0] + "_measured.json")
     subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "measure_glb.py"),
-                    dst, "spec/model_measured_v10.json"], check=True)
+                    dst, outjson], check=True)
 
 
 if __name__ == "__main__":
